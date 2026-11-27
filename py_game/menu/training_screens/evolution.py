@@ -24,7 +24,7 @@ from py_game.ui.evolution_dashboard import evolution_dashboard_layout
 from py_game.ui.widgets import Button, TextInput
 from py_game.runtime_paths import PROJECT_ROOT
 from py_game.training_lifecycle import ArenaDestination
-from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
+from py_game.theme import BORDER, BORDER_HAIRLINE, BORDER_SELECTED, RADIUS_SM
 
 
 class EvolutionScreen:
@@ -469,7 +469,7 @@ class EvolutionScreen:
                 max(9, self.game.layout.font_small - 2),
                 panel.x + self.game.layout.gap,
                 y,
-                (105, 172, 225),
+                self.game.palette.info,
                 panel.width - self.game.layout.gap * 2,
             )
             self.game.draw_text_left(
@@ -601,7 +601,7 @@ class EvolutionScreen:
         )
         y = hero.bottom + metrics.gap
         left, right = metrics.columns(RectSpec(x, y, width, detail_height), (0.53, 0.47))
-        generation_panel = self._draw_dashboard_panel(left, accent=(105, 172, 225))
+        generation_panel = self._draw_dashboard_panel(left, accent=self.game.palette.info)
         self.game.draw_text_left(self.tr("evolution_generation_work"), metrics.font_normal, generation_panel.x + metrics.margin, generation_panel.y + metrics.margin, self.game.palette.text, generation_panel.width - metrics.margin * 2)
         table = pg.Rect(generation_panel.x + metrics.margin, generation_panel.y + metrics.margin + metrics.font_normal * 2, generation_panel.width - metrics.margin * 2, generation_panel.height - metrics.margin * 3 - metrics.font_normal * 2)
         rows = detail.generations
@@ -728,7 +728,7 @@ class EvolutionScreen:
             self.evolution_deck_rects.append((deck.deck_id, rect))
             chosen = selected is not None and deck.deck_id == selected.deck_id
             pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=RADIUS_SM)
-            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), BORDER if chosen else BORDER_HAIRLINE, border_radius=RADIUS_SM)
+            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), BORDER_SELECTED if chosen else BORDER_HAIRLINE, border_radius=RADIUS_SM)
             self.game.draw_text_left(deck.name, max(10, metrics.font_small - 2), rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
             score = "unscored" if deck.relative_fitness is None else f"{deck.relative_fitness:+.1f} relative"
             self.game.draw_text_left(score, max(9, metrics.font_small - 3), rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
@@ -769,7 +769,7 @@ class EvolutionScreen:
     def _draw_evolution_population(self, content, detail, selected):
         metrics = self.game.layout
         chart_height = 260
-        chart_panel = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, chart_height), accent=(105, 172, 225))
+        chart_panel = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, chart_height), accent=self.game.palette.info)
         self._draw_evolution_fitness_chart(chart_panel, detail)
         y = content.y + chart_height + metrics.gap
         remaining = content.bottom - y
@@ -816,7 +816,7 @@ class EvolutionScreen:
     def _draw_evolution_composition(self, content, detail, selected):
         metrics = self.game.layout
         top_height = max(440, len(detail.card_signals) * 46 + 80)
-        signals_panel = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, top_height), accent=(105, 172, 225))
+        signals_panel = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, top_height), accent=self.game.palette.info)
         x = signals_panel.x + metrics.margin
         width = signals_panel.width - metrics.margin * 2
         y = signals_panel.y + metrics.margin

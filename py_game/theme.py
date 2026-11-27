@@ -25,6 +25,8 @@ MANA_COLORS: dict[str, tuple[int, int, int]] = {
 RADIUS_SM = 6
 RADIUS = 8
 RADIUS_LG = 12
+# Thin bars: scrollbar thumbs, slider tracks, progress segments.
+RADIUS_TRACK = 3
 # Border widths: hairline panels and rows / buttons, fields, dialogs / the selected item.
 BORDER_HAIRLINE = 1
 BORDER = 2
@@ -56,6 +58,13 @@ class Palette:
     board_slot: tuple[int, int, int] = (50, 48, 47)
     # Multiplied onto the grey menu ornament so it reads as warm bronze.
     ornament: tuple[int, int, int] = (255, 255, 255)
+    # Data colours of the result screens. ``info`` is also deck A, blue cards and the
+    # cool accent of informational panels; ``rival`` is deck B; ``neutral`` is draws;
+    # ``violet`` is the readable tint of black cards.
+    info: tuple[int, int, int] = (105, 172, 225)
+    rival: tuple[int, int, int] = (226, 100, 103)
+    neutral: tuple[int, int, int] = (176, 164, 146)
+    violet: tuple[int, int, int] = (190, 176, 215)
 
 
 PALETTE = Palette()

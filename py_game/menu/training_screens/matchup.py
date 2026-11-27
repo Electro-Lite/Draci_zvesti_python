@@ -28,17 +28,11 @@ class MatchupScreen:
             stack.line("No cards in the current saved deck", metrics.font_small, palette.muted)
             stack.space()
             return
-        color_map = {
-            "Red": palette.danger,
-            "Blue": (105, 172, 225),
-            "Black": (190, 176, 215),
-            "Green": palette.success,
-        }
         for card in deck.cards:
             stack.row(
                 f"{card.copies}×  {card.name}", card.color,
                 metrics.font_small, max(10, metrics.font_small - 3),
-                palette.text, color_map.get(card.color, palette.muted),
+                palette.text, self._counter_card_color(card.color, palette),
                 split=0.70,
             )
         stack.space()

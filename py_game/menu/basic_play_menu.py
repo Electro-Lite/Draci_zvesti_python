@@ -21,7 +21,7 @@ from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
     from py_game.game import Game
-from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
+from py_game.theme import BORDER, BORDER_HAIRLINE, BORDER_SELECTED, RADIUS_LG, RADIUS_SM
 
 
 class PlayMenuState(Enum):
@@ -408,7 +408,7 @@ class BasicPlayMenu(Menu):
                     border_radius=RADIUS_SM,
                 )
                 if absolute_index == selected:
-                    pg.draw.rect(self.game.display, self.game.palette.selected, rect, BORDER, border_radius=RADIUS_SM)
+                    pg.draw.rect(self.game.display, self.game.palette.selected, rect, BORDER_SELECTED, border_radius=RADIUS_SM)
                 self.game.draw_text_left(
                     deck_name,
                     self.TEXT_NORMAL,

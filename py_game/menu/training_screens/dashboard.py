@@ -26,7 +26,7 @@ from py_game.training_lifecycle import (
     progress_levels,
 )
 from py_game.menu.training_screens.shared import COUNTER_KIND_VALUES
-from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM, RADIUS_TRACK
 
 
 class DashboardScreen:
@@ -452,12 +452,12 @@ class DashboardScreen:
         top = viewport.y + round(
             travel * self.dashboard_scroll / self.dashboard_max_scroll
         )
-        pg.draw.rect(self.game.display, self.game.palette.disabled, track, border_radius=2)
+        pg.draw.rect(self.game.display, self.game.palette.disabled, track, border_radius=RADIUS_TRACK)
         pg.draw.rect(
             self.game.display,
             self.game.palette.accent,
             (track.x, top, track.width, thumb_height),
-            border_radius=2,
+            border_radius=RADIUS_TRACK,
         )
 
     def _draw_progress_footer(self, footer, destination):
@@ -679,7 +679,7 @@ class DashboardScreen:
             color=self.game.palette.muted,
         )
 
-        levels_panel = self._draw_dashboard_panel(layout.levels, accent=(105, 172, 225))
+        levels_panel = self._draw_dashboard_panel(layout.levels, accent=self.game.palette.info)
         x = levels_panel.x + metrics.margin
         width = levels_panel.width - metrics.margin * 2
         y = levels_panel.y + metrics.margin
@@ -717,7 +717,7 @@ class DashboardScreen:
                 self._draw_dashboard_bar(bar, ratio, status_color)
             y += bar.height + metrics.gap * 2
 
-        timing_panel = self._draw_dashboard_panel(layout.timing, accent=(105, 172, 225))
+        timing_panel = self._draw_dashboard_panel(layout.timing, accent=self.game.palette.info)
         x = timing_panel.x + metrics.margin
         width = timing_panel.width - metrics.margin * 2
         y = timing_panel.y + metrics.margin
@@ -1081,7 +1081,7 @@ class DashboardScreen:
                 max(10, metrics.target_height // 3),
             )
             color = self.game.palette.accent if (index + 1) / 10 <= progress else self.game.palette.disabled
-            pg.draw.rect(self.game.display, color, rect, border_radius=3)
+            pg.draw.rect(self.game.display, color, rect, border_radius=RADIUS_TRACK)
 
         self.game.draw_text_left(
             "CURRENT BATCH",

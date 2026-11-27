@@ -15,7 +15,7 @@ from py_game.ui.training_setup import presets_for, training_workload
 from py_game.ui.widgets import Button
 from py_game.ui.neat_advanced import AdvancedNeatEditor
 from py_game.menu.training_screens.shared import COUNTER_KINDS
-from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM, RADIUS_TRACK
 
 
 class SetupScreen:
@@ -575,7 +575,7 @@ class SetupScreen:
                 self.game.display,
                 accent,
                 pg.Rect(rect.x, rect.y, 5, rect.height),
-                border_radius=3,
+                border_radius=RADIUS_TRACK,
             )
 
     def _draw_setup_button(self, key, label, *, selected=False, enabled=True, compact=False):
@@ -714,7 +714,7 @@ class SetupScreen:
 
     def _draw_cockpit_rail(self, layout):
         rail = layout.panels["rail"]
-        self._draw_cockpit_panel(rail, accent=(109, 169, 223))
+        self._draw_cockpit_panel(rail, accent=self.game.palette.info)
         self._cockpit_heading(
             rail,
             self.tr("training_choose_mission") if layout.mode == "wide" else self.tr("training_mission"),
@@ -893,7 +893,7 @@ class SetupScreen:
         if layout.mode != "compact" or not layout.max_scroll:
             return
         track = pg.Rect(layout.viewport.right - 4, layout.viewport.y, 3, layout.viewport.height)
-        pg.draw.rect(self.game.display, self.game.palette.disabled, track, border_radius=2)
+        pg.draw.rect(self.game.display, self.game.palette.disabled, track, border_radius=RADIUS_TRACK)
         content_height = layout.viewport.height + layout.max_scroll
         thumb_height = max(24, layout.viewport.height * layout.viewport.height // content_height)
         travel = layout.viewport.height - thumb_height
@@ -902,7 +902,7 @@ class SetupScreen:
             self.game.display,
             self.game.palette.accent,
             pg.Rect(track.x, thumb_y, track.width, thumb_height),
-            border_radius=2,
+            border_radius=RADIUS_TRACK,
         )
 
     def draw_training_cockpit(self):

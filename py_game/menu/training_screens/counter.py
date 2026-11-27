@@ -15,7 +15,7 @@ from py_game.ui.layout import RectSpec
 from py_game.ui.counter_dashboard import counter_dashboard_layout
 from py_game.ui.stack import Stack
 from py_game.ui.widgets import Button
-from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
+from py_game.theme import BORDER_HAIRLINE, BORDER_SELECTED, RADIUS_SM, RADIUS_TRACK
 
 
 class CounterScreen:
@@ -152,16 +152,16 @@ class CounterScreen:
             )
         )
 
-    @staticmethod
-    def _matchup_side_colors():
-        return (105, 172, 225), (226, 100, 103), (176, 164, 146)
+    def _matchup_side_colors(self):
+        palette = self.game.palette
+        return palette.info, palette.rival, palette.neutral
 
     @staticmethod
     def _counter_card_color(color, palette):
         return {
             "Red": palette.danger,
-            "Blue": (105, 172, 225),
-            "Black": (190, 176, 215),
+            "Blue": palette.info,
+            "Black": palette.violet,
             "Green": palette.success,
         }.get(color, palette.muted)
 
@@ -282,7 +282,7 @@ class CounterScreen:
         segments = counter_bar_segments(candidate)
         colors = {
             "counter": palette.success,
-            "draw": (176, 164, 146),
+            "draw": palette.neutral,
             "subject": palette.danger,
         }
         bar = pg.Rect(stack.x, stack.y, stack.width, max(22, metrics.target_height // 2))
@@ -483,7 +483,7 @@ class CounterScreen:
                 self.game.display,
                 self.game.palette.selected if selected_row else self.game.palette.border,
                 pg_rect,
-                BORDER if selected_row else BORDER_HAIRLINE,
+                BORDER_SELECTED if selected_row else BORDER_HAIRLINE,
                 border_radius=RADIUS_SM,
             )
             self.game.draw_text_left(
@@ -518,7 +518,7 @@ class CounterScreen:
                 self.game.display,
                 self.game.palette.success,
                 (track.x, top, track.width, thumb_height),
-                border_radius=2,
+                border_radius=RADIUS_TRACK,
             )
 
     def _draw_counter_dashboard(self, telemetry, detail):
@@ -581,7 +581,7 @@ class CounterScreen:
                 layout.subject,
                 title="YOUR SELECTED DECK",
                 deck=detail.subject,
-                accent=(105, 172, 225),
+                accent=self.game.palette.info,
                 provenance="saved training snapshot",
                 comparison=comparison,
             )

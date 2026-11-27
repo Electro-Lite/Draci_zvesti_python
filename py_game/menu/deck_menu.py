@@ -353,7 +353,7 @@ class DeckMenu(Menu):
             selected = entry.deck_id == self.selected_deck_id
             target = pg.Rect(rect.x, rect.y, rect.width, rect.height)
             pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=RADIUS)
-            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.border, target, BORDER, border_radius=RADIUS)
+            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.border, target, BORDER_SELECTED if selected else BORDER, border_radius=RADIUS)
             compact = rect.width < 850
             name_w = max(110, rect.width // (3 if compact else 4))
             edit_w, overflow_w, total_w = (72 if compact else 96), 48, 45

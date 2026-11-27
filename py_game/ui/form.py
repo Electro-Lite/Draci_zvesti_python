@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import pygame as pg
 
-from py_game.theme import BORDER_HAIRLINE, BORDER_SELECTED, RADIUS, RADIUS_SM
+from py_game.theme import BORDER_HAIRLINE, BORDER_SELECTED, RADIUS, RADIUS_SM, RADIUS_TRACK
 from py_game.ui.layout import LayoutMetrics, RectSpec
 
 
@@ -205,10 +205,10 @@ def _draw_slider(game, placed: PlacedRow) -> None:
     track = pg.Rect(track_part.x, c.center[1] - 3, track_part.width, 6)
     fill = track.copy()
     fill.width = int(track.width * max(0.0, min(1.0, placed.row.fraction)))
-    pg.draw.rect(game.display, palette.panel, track, border_radius=3)
-    pg.draw.rect(game.display, palette.border, track, BORDER_HAIRLINE, border_radius=3)
+    pg.draw.rect(game.display, palette.panel, track, border_radius=RADIUS_TRACK)
+    pg.draw.rect(game.display, palette.border, track, BORDER_HAIRLINE, border_radius=RADIUS_TRACK)
     if fill.width:
-        pg.draw.rect(game.display, palette.muted, fill, border_radius=3)
+        pg.draw.rect(game.display, palette.muted, fill, border_radius=RADIUS_TRACK)
     pg.draw.circle(game.display, palette.text, (track.x + fill.width, track.centery), max(5, c.height // 3))
     game.draw_text_left(
         placed.row.value, game.layout.font_normal, track_part.right + game.layout.gap * 1.5, c.center[1],
