@@ -1315,7 +1315,7 @@ class PygameServiceTests(unittest.TestCase):
         )
 
         command = build_command(request)
-        self.assertIn("--allow-population-outside-guard", command)
+        self.assertNotIn("--allow-population-outside-guard", command)
 
     def test_deck_pool_v2_uses_composition_trainer_and_rejects_builder_neat(self):
         request = TrainingRequest(
@@ -1945,6 +1945,33 @@ class PygameServiceTests(unittest.TestCase):
         self.assertEqual(telemetry.phase_progress, 0.4)
         self.assertEqual((telemetry.round_completed, telemetry.round_total), (0, 0))
         self.assertEqual(telemetry.phase, "paused")
+
+    def test_database_run_id_comes_from_structured_telemetry(self):
+        service = TrainingService.__new__(TrainingService)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            telemetry_path = root / "telemetry.jsonl"
+            telemetry_path.write_text(json.dumps({
+                "schema_version": 1,
+                "event": "run_started",
+                "training_id": 97,
+            }))
+            job = TrainingJob(
+                job_id="structured-id-job",
+                request={},
+                command=["trainer"],
+                created_at="now",
+                status="running",
+                pid=None,
+                log_path=str(root / "training.log"),
+                progress_path=str(root / "progress.log"),
+                summary_path=str(root / "summary.json"),
+                telemetry_path=str(telemetry_path),
+            )
+
+            training_id = service.job_database_run_id(job)
+
+        self.assertEqual(training_id, 97)
 
     def test_training_telemetry_prefers_structured_phase_and_eta_events(self):
         service = TrainingService.__new__(TrainingService)

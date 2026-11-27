@@ -12,7 +12,7 @@ from neat_ai.player_artifacts import (
     safe_artifact_segment,
 )
 from py_game.match_setup import ControllerKind, ControllerSpec, validate_match_setup
-from neat_ai.deck_builder_trainer import _remember_best_controller
+from neat_ai.evolution_support import remember_best_controller
 
 
 def _deck(deck_id="deck-a", card_ids=None):
@@ -38,9 +38,9 @@ class PlayerArtifactTests(unittest.TestCase):
 
     def test_evolution_retains_the_best_observed_controller_for_each_deck(self):
         retained = {}
-        _remember_best_controller(retained, 7, 2.0, "first")
-        _remember_best_controller(retained, 7, 1.0, "worse")
-        _remember_best_controller(retained, 7, 3.0, "best")
+        remember_best_controller(retained, 7, 2.0, "first")
+        remember_best_controller(retained, 7, 1.0, "worse")
+        remember_best_controller(retained, 7, 3.0, "best")
         self.assertEqual(retained[7], (3.0, "best"))
 
     def test_discovery_requires_the_exact_card_multiset_not_the_deck_name(self):

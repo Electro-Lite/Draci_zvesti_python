@@ -9,7 +9,6 @@ import math
 import os
 import pickle
 import random
-import shutil
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -26,16 +25,11 @@ from neat_ai.direct_deck_evolution_algorithm import (
     next_population,
 )
 from neat_ai.config_profiles import config_path
-from neat_ai.deck_builder_trainer import (
-    MIN_FREE_DISK_BYTES,
-    PAUSE_REQUEST_ENV,
-    TrainingPauseRequested,
-    _evaluate_pair,
-    _file_sha256,
-    _genome_guid,
-    _git_metadata,
-    _remember_best_controller,
+from neat_ai.evolution_support import (
     build_matchups,
+    evaluate_pair,
+    genome_guid,
+    remember_best_controller,
 )
 from neat_ai.deck_evaluator import (
     DEFAULT_CROSSPLAY_REFERENCE_GENERATION,
@@ -44,6 +38,12 @@ from neat_ai.deck_evaluator import (
     EvaluatorSettings,
 )
 from neat_ai.player_artifacts import export_player_artifact
+from neat_ai.training_metadata import database_hashes, git_metadata
+from neat_ai.training_runtime import (
+    TrainingPauseRequested,
+    ensure_training_disk_space,
+    pause_requested,
+)
 from neat_ai.training_telemetry import emit_training_event
 from utils.database_utils import DBUtil
 
@@ -224,11 +224,8 @@ def _metadata(
             asdict(settings.evolution_settings()), sort_keys=True
         ),
         "evaluator_config": evaluator_config,
-        "git": _git_metadata(project_root),
-        "database_hashes": {
-            "cards": _file_sha256(project_root / "data" / "cards.db"),
-            "decks": _file_sha256(project_root / "data" / "decks.db"),
-        },
+        "git": git_metadata(project_root),
+        "database_hashes": database_hashes(project_root),
         "observed_populations": [],
         "termination_reason": None,
     }
@@ -270,14 +267,6 @@ def _evaluate_generation(
         total=len(matches),
         phase_progress=max(0.0, (generation - 1) / settings.outer_generations),
     )
-    progress_path = os.environ.get("TRAINING_PROGRESS_PATH", "training_progress.txt")
-    with open(progress_path, "a", encoding="utf-8") as progress_file:
-        progress_file.write(
-            f"training_id: {training_row.id} | seed: {settings.seed} | "
-            f"generation: {generation} | training round: 0/{len(matches)} "
-            f"| time: {ctime(time())}\n"
-        )
-
     logger = AITrainingLogger()
     decks = {}
     scores = {individual_id: 0.0 for individual_id, _ in indexed}
@@ -288,7 +277,7 @@ def _evaluate_generation(
         logger.save_training_deck(deck, training_row.id)
         decks[individual_id] = deck
         logger.save_genome(Genome(
-            guid=_genome_guid(training_row.id, generation, individual_id),
+            guid=genome_guid(training_row.id, generation, individual_id),
             gen=generation,
             deck_id=deck.id,
             training_id=training_row.id,
@@ -302,8 +291,8 @@ def _evaluate_generation(
         match_guid = f"T{training_row.id}:{first_id}-vs-{second_id}:gen{generation}"
         logger.save_match_dbt(MatchDBT(
             guid=match_guid,
-            genome_1=_genome_guid(training_row.id, generation, first_id),
-            genome_2=_genome_guid(training_row.id, generation, second_id),
+            genome_1=genome_guid(training_row.id, generation, first_id),
+            genome_2=genome_guid(training_row.id, generation, second_id),
             deck_1=decks[first_id].id,
             deck_2=decks[second_id].id,
             gen=generation,
@@ -321,7 +310,7 @@ def _evaluate_generation(
     best_controllers = {}
     completed = 0
     with ProcessPoolExecutor(max_workers=max(1, settings.outer_workers)) as executor:
-        futures = [executor.submit(_evaluate_pair, *match) for match in scheduled]
+        futures = [executor.submit(evaluate_pair, *match) for match in scheduled]
         for future in as_completed(futures):
             first_id, fit1, controller1, second_id, fit2, controller2, guid = future.result()
             if not math.isfinite(fit1) or not math.isfinite(fit2):
@@ -330,8 +319,8 @@ def _evaluate_generation(
             scores[second_id] += fit2
             counts[first_id] += 1
             counts[second_id] += 1
-            _remember_best_controller(best_controllers, first_id, fit1, controller1)
-            _remember_best_controller(best_controllers, second_id, fit2, controller2)
+            remember_best_controller(best_controllers, first_id, fit1, controller1)
+            remember_best_controller(best_controllers, second_id, fit2, controller2)
             completed += 1
             saved_match = logger.get_match_dbt(guid)
             if saved_match is not None:
@@ -387,7 +376,7 @@ def _evaluate_generation(
             display_name=f"{deck.name} · evolution gen {generation} player",
         )
         genome_row = logger.get_genome(
-            _genome_guid(training_row.id, generation, individual_id)
+            genome_guid(training_row.id, generation, individual_id)
         )
         if genome_row is not None:
             genome_row.score = fitness
@@ -410,8 +399,7 @@ def _evaluate_generation(
 
 def train_deck_pool_v2(settings: DeckPoolV2Settings) -> EvaluatedDeckGenome:
     project_root = Path(__file__).resolve().parents[1]
-    if shutil.disk_usage(project_root).free < MIN_FREE_DISK_BYTES:
-        raise RuntimeError("At least 1 GiB of free disk space is required")
+    ensure_training_disk_space(project_root)
     artifact_root = Path(os.environ.get("TRAINING_ARTIFACT_DIR", Path(__file__).parent))
     evaluator_config = config_path("evaluator").read_text(encoding="utf-8")
     card_pool = available_cards(DBUtil().get_all_cards(), max_power=Power(settings.max_card_power),
@@ -505,8 +493,7 @@ def train_deck_pool_v2(settings: DeckPoolV2Settings) -> EvaluatedDeckGenome:
             logger.save_training(training_row)
         metadata["termination_reason"] = "completed"
     except BaseException as error:
-        pause_path = os.environ.get(PAUSE_REQUEST_ENV)
-        if pause_path and Path(pause_path).exists():
+        if pause_requested():
             metadata["termination_reason"] = "paused"
             metadata["paused_after_generation"] = completed_generations
             training_row.end_date = None

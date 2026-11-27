@@ -340,11 +340,6 @@ def build_command(request: TrainingRequest) -> list[str]:
         command.extend(["--max-card-power", str(request.max_card_power)])
         for card_id in request.banned_card_ids:
             command.extend(["--banned-card-id", str(card_id)])
-        if (
-            request.kind == TrainingKind.DECK_BUILDER
-            and request.neat_config_overrides.get("builder")
-        ):
-            command.append("--allow-population-outside-guard")
         return command
     if request.kind == TrainingKind.MATCHUP_EVALUATION:
         return [
@@ -1158,6 +1153,13 @@ class TrainingService:
     def job_database_run_id(self, job: TrainingJob) -> int | None:
         if job.training_id is not None:
             return job.training_id
+
+        for event in reversed(
+            self._structured_events(getattr(job, "telemetry_path", ""))
+        ):
+            if event.get("training_id") is not None:
+                return int(event["training_id"])
+
         pattern = re.compile(r"training[_ ]id\s*:\s*(\d+)", re.I)
         for line in reversed(self._telemetry_lines(job.progress_path, job.log_path)):
             match = pattern.search(line)

@@ -48,12 +48,11 @@ from neat_ai.ai_training_logger import (
 )
 from neat_ai.deck_builder_trainer import (
     DEFAULT_RUN_DESCRIPTION,
-    DEFAULT_SEEDS,
     BuilderSettings,
-    build_matchups,
     checkpoint_completed_generation,
     train_deck_builder,
 )
+from neat_ai.cli.deck_builder_training import DEFAULT_SEEDS
 from neat_ai.deck_builder import build_deck
 from neat_ai.deck_evaluator import (
     EvaluatorSettings,
@@ -63,6 +62,7 @@ from neat_ai.deck_evaluator import (
     fitness_from_result,
     holdout_game_seeds,
 )
+from neat_ai.evolution_support import build_matchups
 from utils.database_utils import DBUtil
 
 
@@ -213,10 +213,7 @@ class TrainingPlanTests(unittest.TestCase):
                     {"TRAINING_ARTIFACT_DIR": str(root)},
                     clear=False,
                 ),
-                patch(
-                    "neat_ai.deck_builder_trainer.shutil.disk_usage",
-                    return_value=SimpleNamespace(free=2 << 30),
-                ),
+                patch("neat_ai.deck_builder_trainer.ensure_training_disk_space"),
                 patch(
                     "neat_ai.deck_builder_trainer.config_path",
                     side_effect=(builder_config, evaluator_config),
@@ -356,7 +353,7 @@ class TrainingPlanTests(unittest.TestCase):
             DEFAULT_SEEDS,
             (667615478, 2069633686, 915632071, 274633778),
         )
-        self.assertEqual(settings.run_label, "final-meta-evolution")
+        self.assertEqual(settings.run_label, "deck-builder-evolution")
         self.assertEqual(settings.description, DEFAULT_RUN_DESCRIPTION)
         self.assertEqual(settings.outer_generations, 10)
         self.assertEqual(settings.evaluator_generations, 50)
