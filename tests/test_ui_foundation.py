@@ -56,6 +56,7 @@ class LayoutTests(unittest.TestCase):
                     margin=reference.margin,
                     gap=reference.gap,
                     font_small=reference.font_small,
+                    font_caption=reference.font_caption,
                     font_normal=reference.font_normal,
                     font_large=reference.font_large,
                     target_height=reference.target_height,
@@ -63,6 +64,13 @@ class LayoutTests(unittest.TestCase):
         self.assertLess(
             LayoutMetrics.from_size(1280, 720).font_normal, reference.font_normal
         )
+
+    def test_captions_stay_readable_and_smaller_than_body_text(self):
+        for size in ((640, 480), (800, 600), (1280, 720), (1920, 1080), (3840, 2160)):
+            with self.subTest(size=size):
+                metrics = LayoutMetrics.from_size(*size)
+                self.assertGreaterEqual(metrics.font_caption, 12)
+                self.assertLess(metrics.font_caption, metrics.font_small + 1)
 
     def test_window_scale_keeps_growing_for_artwork(self):
         scales = [

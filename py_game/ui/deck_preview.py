@@ -41,7 +41,7 @@ def draw_deck_strip(game, rect: RectSpec, deck, empty_label: str) -> None:
     grid_w = columns * thumb_w + (columns - 1) * gap
     grid_h = rows * thumb_h + (rows - 1) * gap
     left, top = inner.x + (inner.width - grid_w) // 2, inner.y + (inner.height - grid_h) // 2
-    badge_font = max(11, metrics.font_small - 3)
+    badge_font = metrics.font_caption
     for index, (card, count) in enumerate(groups):
         x = left + (index % columns) * (thumb_w + gap)
         y = top + (index // columns) * (thumb_h + gap)

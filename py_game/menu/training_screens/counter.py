@@ -230,8 +230,8 @@ class CounterScreen:
         stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line(title, max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(deck.name, metrics.font_normal, accent)
-        stack.line(f"{deck.total_cards} cards · {deck.distinct_cards} distinct", max(9, metrics.font_small - 3), palette.muted)
-        stack.line(provenance, max(9, metrics.font_small - 4), palette.muted)
+        stack.line(f"{deck.total_cards} cards · {deck.distinct_cards} distinct", metrics.font_caption, palette.muted)
+        stack.line(provenance, metrics.font_caption, palette.muted)
         stack.space(metrics.gap * 2)
         if not deck.cards:
             stack.wrapped(
@@ -272,9 +272,9 @@ class CounterScreen:
             stack.space()
             stack.rule(palette.border)
             stack.space()
-            stack.line("COMPOSITION COMPARISON", max(10, metrics.font_small - 2), palette.accent)
+            stack.line("COMPOSITION COMPARISON", metrics.font_caption, palette.accent)
             for line in comparison:
-                stack.line(line, max(9, metrics.font_small - 3), palette.muted)
+                stack.line(line, metrics.font_caption, palette.muted)
 
     def _draw_counter_result_bar(self, stack, candidate):
         metrics = self.game.layout
@@ -299,7 +299,7 @@ class CounterScreen:
                 if segment.inline_label:
                     self.game.draw_text(
                         f"{segment.ratio * 100:.1f}%",
-                        max(9, metrics.font_small - 4),
+                        metrics.font_caption,
                         segment_rect.centerx,
                         segment_rect.centery,
                         palette.background,
@@ -317,7 +317,7 @@ class CounterScreen:
             stack.space(metrics.gap // 2)
             stack.cells(
                 [(f"{labels[segment.key]} {segment.ratio * 100:.1f}%", colors[segment.key]) for segment in external],
-                max(9, metrics.font_small - 4),
+                metrics.font_caption,
             )
 
     def _draw_counter_result_panel(
@@ -328,7 +328,7 @@ class CounterScreen:
         palette = self.game.palette
         stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line("HEAD-TO-HEAD RESULT", max(15, metrics.font_normal - 3), palette.text, heading=True)
-        stack.line(f"Run · {run_identity}", max(9, metrics.font_small - 4), palette.muted)
+        stack.line(f"Run · {run_identity}", metrics.font_caption, palette.muted)
         stack.space()
         if selected is None:
             stack.line("No counter decks evaluated yet", metrics.font_normal, palette.accent)
@@ -345,14 +345,14 @@ class CounterScreen:
             stack.line(f"Counter win rate {rate * 100:.1f}% · vs {detail.subject.name}", metrics.font_normal, palette.accent)
             stack.line(
                 f"{selected.deck.name} · {selected.games:,} seat-balanced games",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 palette.muted,
             )
             if selected.exploratory:
-                stack.line(self.tr("results_small_sample"), max(10, metrics.font_small - 2), palette.danger)
+                stack.line(self.tr("results_small_sample"), metrics.font_caption, palette.danger)
             stack.line(
                 f"Counter {selected.counter_wins}  ·  Draws {selected.draws}  ·  {detail.subject.name} {selected.subject_wins}",
-                max(9, metrics.font_small - 3),
+                metrics.font_caption,
                 palette.text,
             )
             stack.space(metrics.gap // 2)
@@ -399,7 +399,7 @@ class CounterScreen:
         for label, value in facts:
             stack.row(
                 label, value,
-                max(9, metrics.font_small - 6), max(10, metrics.font_small - 4),
+                metrics.font_caption, metrics.font_caption,
                 palette.muted, palette.text,
                 split=0.40, min_height=max(22, metrics.font_small + 3),
             )
@@ -412,7 +412,7 @@ class CounterScreen:
             stack.space(metrics.gap // 2)
             stack.line(
                 f"Pooled final population: counters {detail.pooled_counter_wins}, draws {detail.pooled_draws}, subject {detail.pooled_subject_wins}",
-                max(9, metrics.font_small - 5),
+                metrics.font_caption,
                 palette.muted,
             )
 
@@ -488,7 +488,7 @@ class CounterScreen:
             )
             self.game.draw_text_left(
                 candidate.deck.name,
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 rect.x + metrics.gap,
                 rect.center[1],
                 self.game.palette.text,
@@ -501,7 +501,7 @@ class CounterScreen:
             )
             self.game.draw_text_left(
                 rate,
-                max(9, metrics.font_small - 3),
+                metrics.font_caption,
                 rect.x + rect.width * 57 // 100,
                 rect.center[1],
                 self.game.palette.accent if selected_row else self.game.palette.muted,

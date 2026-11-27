@@ -700,7 +700,7 @@ class DashboardScreen:
             label = self._localized_telemetry_text(label)
             self.game.draw_text_left(label, metrics.font_small, x, y, self.game.palette.text, width)
             y += metrics.font_small
-            self.game.draw_text_left(value, max(9, metrics.font_small - 3), x, y, self.game.palette.muted, width)
+            self.game.draw_text_left(value, metrics.font_caption, x, y, self.game.palette.muted, width)
             y += metrics.font_small
             bar = pg.Rect(x, y, width, max(9, metrics.gap))
             if ratio is None:
@@ -739,7 +739,7 @@ class DashboardScreen:
             y += metrics.font_normal * 2
         self._draw_wrapped_text(
             self.tr("training_eta_note"),
-            max(9, metrics.font_small - 2),
+            metrics.font_caption,
             x,
             y,
             width,
@@ -771,7 +771,7 @@ class DashboardScreen:
         for timestamp, event in events[-event_capacity:]:
             self.game.draw_text_left(
                 f"{timestamp or '—'}  {self._localized_telemetry_text(event)}",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 x,
                 y,
                 self.game.palette.text,
@@ -925,7 +925,7 @@ class DashboardScreen:
         pg.draw.rect(self.game.display, status_color, status_rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(
             telemetry.status.upper(),
-            max(11, metrics.font_small - 2),
+            metrics.font_caption,
             status_rect.centerx,
             status_rect.centery,
             status_color,
@@ -972,7 +972,7 @@ class DashboardScreen:
         )
         self.game.draw_text(
             self._phase_label(telemetry.phase).upper(),
-            max(11, metrics.font_small - 2),
+            metrics.font_caption,
             hero.centerx,
             hero.bottom - metrics.gap,
             self.game.palette.muted,
@@ -1113,7 +1113,7 @@ class DashboardScreen:
         )
         self.game.draw_text(
             pulse_label,
-            max(11, metrics.font_small - 2),
+            metrics.font_caption,
             columns[1].centerx,
             pulse_rect.bottom + metrics.gap,
             self.game.palette.text,
@@ -1147,7 +1147,7 @@ class DashboardScreen:
             crew_label += f" · {telemetry.workers} workers"
         self.game.draw_text(
             crew_label,
-            max(11, metrics.font_small - 2),
+            metrics.font_caption,
             columns[2].centerx,
             systems.bottom - metrics.gap,
             self.game.palette.text,

@@ -409,7 +409,7 @@ class EvolutionScreen:
             for card_id in source.card_ids:
                 counts[card_id] = counts.get(card_id, 0) + 1
             composition = " · ".join(f"{card_id} ×{count}" for card_id, count in counts.items())
-            self._draw_wrapped_text(composition, max(9, metrics.font_small - 2), x, y, width, max_lines=4, color=self.game.palette.muted)
+            self._draw_wrapped_text(composition, metrics.font_caption, x, y, width, max_lines=4, color=self.game.palette.muted)
             y += metrics.font_small * 4 + metrics.gap
             if self.adoption_error:
                 self._draw_wrapped_text(self.adoption_error, metrics.font_small, x, y, width, max_lines=2, color=self.game.palette.danger)
@@ -466,7 +466,7 @@ class EvolutionScreen:
             y = max(y + self.game.layout.gap, panel.bottom - self.game.layout.target_height * 4)
             self.game.draw_text_left(
                 f"RUN DB {detail.training_id}",
-                max(9, self.game.layout.font_small - 2),
+                self.game.layout.font_caption,
                 panel.x + self.game.layout.gap,
                 y,
                 self.game.palette.info,
@@ -474,7 +474,7 @@ class EvolutionScreen:
             )
             self.game.draw_text_left(
                 detail.run_label,
-                max(9, self.game.layout.font_small - 2),
+                self.game.layout.font_caption,
                 panel.x + self.game.layout.gap,
                 y + self.game.layout.font_normal,
                 self.game.palette.text,
@@ -628,8 +628,8 @@ class EvolutionScreen:
         fy = evidence.y + metrics.margin + metrics.font_normal * 2
         for label, value in facts:
             half = evidence.width // 2 - metrics.margin
-            label_size = self._fitted_text_size(label, max(9, metrics.font_small - 2), half, minimum=7)
-            value_size = self._fitted_text_size(value, max(9, metrics.font_small - 2), half, minimum=7)
+            label_size = self._fitted_text_size(label, metrics.font_caption, half, minimum=7)
+            value_size = self._fitted_text_size(value, metrics.font_caption, half, minimum=7)
             self.game.draw_text_left(label, label_size, evidence.x + metrics.margin, fy, self.game.palette.muted, half)
             self.game.draw_text_left(value, value_size, evidence.x + evidence.width // 2, fy, self.game.palette.text, half)
             fy += metrics.font_normal * 2
@@ -652,7 +652,7 @@ class EvolutionScreen:
             for issue in detail.issues[:3]:
                 self._draw_wrapped_text(
                     f"• {issue}",
-                    max(9, metrics.font_small - 2),
+                    metrics.font_caption,
                     issue_panel.x + metrics.margin,
                     issue_y,
                     issue_panel.width - metrics.margin * 2,
@@ -711,7 +711,7 @@ class EvolutionScreen:
         self.game.draw_text_left("GENERATED DECKS", metrics.font_normal, x, y, self.game.palette.text, width, heading=True)
         y += metrics.font_normal
         filter_name = "all generations" if self.evolution_generation_filter is None else f"generation {self.evolution_generation_filter}"
-        self.game.draw_text_left(f"{len(decks)} stored · {filter_name} · F changes filter", max(9, metrics.font_small - 2), x, y, self.game.palette.muted, width)
+        self.game.draw_text_left(f"{len(decks)} stored · {filter_name} · F changes filter", metrics.font_caption, x, y, self.game.palette.muted, width)
         y += metrics.font_normal + metrics.gap
         view = RectSpec(x, y, width, max(1, panel.bottom - metrics.margin - y))
         self.evolution_deck_viewport = view
@@ -729,9 +729,9 @@ class EvolutionScreen:
             chosen = selected is not None and deck.deck_id == selected.deck_id
             pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=RADIUS_SM)
             pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), BORDER_SELECTED if chosen else BORDER_HAIRLINE, border_radius=RADIUS_SM)
-            self.game.draw_text_left(deck.name, max(10, metrics.font_small - 2), rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
+            self.game.draw_text_left(deck.name, metrics.font_caption, rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
             score = "unscored" if deck.relative_fitness is None else f"{deck.relative_fitness:+.1f} relative"
-            self.game.draw_text_left(score, max(9, metrics.font_small - 3), rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
+            self.game.draw_text_left(score, metrics.font_caption, rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
         self.game.display.set_clip(old_clip)
 
     def _draw_evolution_composition_panel(self, panel, selected):
@@ -744,7 +744,7 @@ class EvolutionScreen:
         if selected is None:
             self.game.draw_text_left("No generated deck selected", metrics.font_small, x, y + metrics.gap, self.game.palette.muted, width)
             return
-        self.game.draw_text_left(f"{selected.name} · generation {selected.generation} · exact stored card IDs", max(9, metrics.font_small - 2), x, y, self.game.palette.muted, width)
+        self.game.draw_text_left(f"{selected.name} · generation {selected.generation} · exact stored card IDs", metrics.font_caption, x, y, self.game.palette.muted, width)
         y += metrics.font_normal + metrics.gap
         if not selected.cards:
             self._draw_wrapped_text(
@@ -836,9 +836,9 @@ class EvolutionScreen:
         for signal in detail.card_signals:
             first = signal.first_presence / max(1, signal.first_total)
             final = signal.final_presence / max(1, signal.final_total)
-            self.game.draw_text_left(signal.name, max(9, metrics.font_small - 2), x, y, self.game.palette.text, width * 28 // 100)
-            self.game.draw_text_left(f"{signal.first_presence}/{signal.first_total} → {signal.final_presence}/{signal.final_total} decks", max(9, metrics.font_small - 3), x + width * 30 // 100, y, self.game.palette.muted, width * 38 // 100)
-            self.game.draw_text_left(f"mean copies when present {signal.first_mean_copies_when_present:.2f} → {signal.final_mean_copies_when_present:.2f}", max(9, metrics.font_small - 4), x + width * 68 // 100, y, self.game.palette.accent, width * 32 // 100)
+            self.game.draw_text_left(signal.name, metrics.font_caption, x, y, self.game.palette.text, width * 28 // 100)
+            self.game.draw_text_left(f"{signal.first_presence}/{signal.first_total} → {signal.final_presence}/{signal.final_total} decks", metrics.font_caption, x + width * 30 // 100, y, self.game.palette.muted, width * 38 // 100)
+            self.game.draw_text_left(f"mean copies when present {signal.first_mean_copies_when_present:.2f} → {signal.final_mean_copies_when_present:.2f}", metrics.font_caption, x + width * 68 // 100, y, self.game.palette.accent, width * 32 // 100)
             y += metrics.font_normal + 6
             bar = pg.Rect(x + width * 30 // 100, y - 8, width * 35 // 100, 6)
             self._draw_dashboard_bar(bar, final, self.game.palette.success if final >= first else self.game.palette.danger)
@@ -863,7 +863,7 @@ class EvolutionScreen:
             self.game.draw_text_left(title, metrics.font_small, x, yy, color, panel.width - metrics.margin * 2, heading=True)
             yy += metrics.font_normal * 2
             for row in rows:
-                self.game.draw_text_left(f"■  {row}", max(9, metrics.font_small - 2), x, yy, self.game.palette.text, panel.width - metrics.margin * 2)
+                self.game.draw_text_left(f"■  {row}", metrics.font_caption, x, yy, self.game.palette.text, panel.width - metrics.margin * 2)
                 yy += metrics.font_normal * 2
 
     def _draw_evolution_dashboard(self, telemetry, detail):

@@ -522,7 +522,7 @@ class OnlineMenu(Menu):
         )
         self.game.draw_text_left(
             label,
-            max(11, self.game.layout.font_small - 2),
+            self.game.layout.font_caption,
             self.game.layout.margin,
             self.game.DISPLAY_H - self.game.layout.margin,
             color,

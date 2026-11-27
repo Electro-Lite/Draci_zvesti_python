@@ -53,6 +53,7 @@ class EnglishLanguage(Language):
     matchup_results_title = "Matchup results"
     results_small_sample = "Small sample · a rough guide only"
     review_start_note = "Starting opens the run in the run library."
+    training_review_title = "Review training request"
     help_button = "How to read"
     help_title = "How to read these results"
     help_counter = (
@@ -395,6 +396,7 @@ class CzechLanguage(EnglishLanguage):
     matchup_results_title = "Výsledky souboje"
     results_small_sample = "Malý vzorek · jen orientační"
     review_start_note = "Spuštění otevře běh v knihovně běhů."
+    training_review_title = "Zkontrolujte požadavek na trénink"
     help_button = "Jak číst"
     help_title = "Jak číst výsledky"
     help_counter = (

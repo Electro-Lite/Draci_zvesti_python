@@ -57,6 +57,7 @@ class LayoutMetrics:
     margin: int
     gap: int
     font_small: int
+    font_caption: int
     font_normal: int
     font_large: int
     target_height: int
@@ -81,6 +82,7 @@ class LayoutMetrics:
             margin=max(16, round(28 * scale)),
             gap=max(8, round(14 * scale)),
             font_small=max(13, round(17 * scale)),
+            font_caption=max(12, round(14 * scale)),
             font_normal=max(17, round(23 * scale)),
             font_large=max(28, round(42 * scale)),
             target_height=max(42, round(52 * scale)),

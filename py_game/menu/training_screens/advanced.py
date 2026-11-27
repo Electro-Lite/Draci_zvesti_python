@@ -321,7 +321,7 @@ class AdvancedConfigScreen:
             f"{self.tr('training_page', current=editor.page + 1, total=editor.page_count)}",
         )
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
-        font = pg.font.Font(self.game.font_name, max(10, self.game.layout.font_small - 2))
+        font = pg.font.Font(self.game.font_name, self.game.layout.font_caption)
         for button in self.advanced_buttons:
             button.draw(self.game.display, font, self.game.palette)
         for index, (field, rect) in enumerate(self.advanced_field_rects):
@@ -331,12 +331,12 @@ class AdvancedConfigScreen:
             pg.draw.rect(self.game.display, self.game.palette.hover if selected else self.game.palette.panel_alt, box, border_radius=RADIUS_SM)
             pg.draw.rect(self.game.display, self.game.palette.accent if selected else self.game.palette.border, box, BORDER if selected else BORDER_HAIRLINE, border_radius=RADIUS_SM)
             label_width = max(170, rect.width * 54 // 100)
-            self.game.draw_text_left(f"{field.section}  /  {field.option}", max(9, self.game.layout.font_small - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.muted if field.locked else self.game.palette.text, label_width - 16)
+            self.game.draw_text_left(f"{field.section}  /  {field.option}", self.game.layout.font_caption, rect.x + 10, rect.y + rect.height // 2, self.game.palette.muted if field.locked else self.game.palette.text, label_width - 16)
             value = editor.value(field.key) + (" |" if editing else "")
-            self.game.draw_text_left(value, max(10, self.game.layout.font_small - 2), rect.x + label_width, rect.y + rect.height // 2, self.game.palette.muted if field.locked else self.game.palette.accent, rect.width - label_width - 10)
+            self.game.draw_text_left(value, self.game.layout.font_caption, rect.x + label_width, rect.y + rect.height // 2, self.game.palette.muted if field.locked else self.game.palette.accent, rect.width - label_width - 10)
             if field.locked:
                 self.game.draw_text_left(self.tr("training_locked"), 8, rect.right - 58, rect.y + rect.height // 2, self.game.palette.muted, 52)
         note = self.advanced_message or self.tr("training_overrides_note", count=editor.changed_count)
-        self.game.draw_text_left(note, max(9, self.game.layout.font_small - 3), panel.x + self.game.layout.gap, panel.bottom - max(50, self.game.layout.target_height) - 5, self.game.palette.accent, panel.width - self.game.layout.gap * 2)
+        self.game.draw_text_left(note, self.game.layout.font_caption, panel.x + self.game.layout.gap, panel.bottom - max(50, self.game.layout.target_height) - 5, self.game.palette.accent, panel.width - self.game.layout.gap * 2)
         if self.advanced_dialog:
             self._draw_advanced_dialog()

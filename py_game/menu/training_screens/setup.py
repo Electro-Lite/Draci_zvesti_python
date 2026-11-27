@@ -594,6 +594,11 @@ class SetupScreen:
         size = self._fitted_text_size(label, size, max(1, rect.width - 12), minimum=7)
         button.draw(self.game.display, pg.font.Font(self.game.font_name, size), self.game.palette)
 
+    def _draw_field_label(self, rect, label, color):
+        """The small caption that sits just above a field, whatever the font size."""
+        size = self.game.layout.font_caption
+        self.game.draw_text_left(label.upper(), size, rect.x, rect.y - 2 - self.game.text_height(size) / 2, color, rect.width)
+
     def _draw_setup_field(self, key, validation):
         rect = self.setup_layout.controls.get(key)
         if rect is None or not self._setup_control_visible(rect):
@@ -606,14 +611,7 @@ class SetupScreen:
         border = self.game.palette.danger if error else self.game.palette.accent if focused else self.game.palette.border
         pg.draw.rect(self.game.display, fill, pg_rect, border_radius=RADIUS_SM)
         pg.draw.rect(self.game.display, border, pg_rect, BORDER, border_radius=RADIUS_SM)
-        self.game.draw_text_left(
-            self._setup_field_label(key).upper(),
-            max(10, self.game.layout.font_small - 4),
-            rect.x,
-            rect.y - 7,
-            self.game.palette.danger if error else self.game.palette.muted,
-            rect.width,
-        )
+        self._draw_field_label(rect, self._setup_field_label(key), self.game.palette.danger if error else self.game.palette.muted)
         value = self.cockpit.value(key)
         if key in {"deck_id", "opponent_deck_id"}:
             value = self._deck_label(value) + ("  v" if self.deck_ids else "")
@@ -650,7 +648,7 @@ class SetupScreen:
         if error:
             self.game.draw_text_left(
                 error,
-                max(10, self.game.layout.font_small - 5),
+                self.game.layout.font_caption,
                 rect.x,
                 rect.bottom + 7,
                 self.game.palette.danger,
@@ -768,7 +766,7 @@ class SetupScreen:
         if self.kind == TrainingKind.DECK_BUILDER and layout.mode == "wide":
             self.game.draw_text_left(
                 "NEAT evolves a deck builder that constructs each candidate.",
-                max(10, self.game.layout.font_small - 3),
+                self.game.layout.font_caption,
                 x,
                 panel.y + 43,
                 self.game.palette.muted,
@@ -793,7 +791,7 @@ class SetupScreen:
         pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
         pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg_rect, border_radius=RADIUS_SM)
         pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, BORDER_HAIRLINE, border_radius=RADIUS_SM)
-        self.game.draw_text_left(label.upper(), max(10, self.game.layout.font_small - 4), rect.x, rect.y - 7, self.game.palette.muted, rect.width)
+        self._draw_field_label(rect, label, self.game.palette.muted)
         self.game.draw_text_left(str(value), max(13, self.game.layout.font_normal - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.text, rect.width - 20)
 
     def _draw_cockpit_evidence(self, layout, validation):
@@ -846,7 +844,7 @@ class SetupScreen:
             if workload:
                 stack.line(workload.headline, max(15, self.game.layout.font_normal - 1), self.game.palette.accent)
                 for detail in workload.details[:3]:
-                    stack.line(detail, max(10, self.game.layout.font_small - 3), self.game.palette.muted)
+                    stack.line(detail, self.game.layout.font_caption, self.game.palette.muted)
             else:
                 stack.line("Correct the highlighted settings to calculate workload", self.game.layout.font_small, self.game.palette.danger)
 
@@ -859,7 +857,7 @@ class SetupScreen:
         stack.space()
         for label, value in self._summary_rows(validation.request):
             shown_value = str(value or self.tr("training_available"))
-            label_size = self._fitted_text_size(label, max(9, metrics.font_small - 5), stack.width, minimum=6)
+            label_size = self._fitted_text_size(label, metrics.font_caption, stack.width, minimum=6)
             value_size = self._fitted_text_size(shown_value, max(12, metrics.font_normal - 3), stack.width, minimum=7)
             stack.line(label, label_size, palette.muted)
             stack.line(shown_value, value_size, palette.text)
@@ -872,9 +870,9 @@ class SetupScreen:
             if validation.valid
             else f"FIX {len(validation.errors)} SETTINGS"
         )
-        stack.line(status_text, max(11, metrics.font_small - 2), palette.success if ready else palette.danger)
+        stack.line(status_text, metrics.font_caption, palette.success if ready else palette.danger)
         if validation.errors:
-            stack.line(next(iter(validation.errors.values())), max(9, metrics.font_small - 5), palette.muted)
+            stack.line(next(iter(validation.errors.values())), metrics.font_caption, palette.muted)
 
     def _draw_cockpit_actions(self, layout, validation):
         if layout.mode == "compact":
@@ -984,7 +982,7 @@ class SetupScreen:
                 if self.setup_picker_key == "banned_card_ids"
                 else f"Page {self.setup_picker_page + 1} / {page_count}  •  {len(self.deck_ids)} decks"
             ),
-            max(10, self.game.layout.font_small - 2),
+            self.game.layout.font_caption,
             panel.center[0],
             previous_rect.y + previous_rect.height // 2,
             self.game.palette.muted,
@@ -1056,22 +1054,23 @@ class SetupScreen:
         self.game.display.blit(shade, (0, 0))
         panel, button_rects = self._review_buttons()
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
-        gap = self.game.layout.gap
-        x = panel.x + gap * 2
-        width = panel.width - gap * 4
-        self.game.draw_text_left("Review training request", self.game.layout.font_large, x, panel.y + gap * 2, self.game.palette.text, width)
-        self.game.draw_text_left(f"{request.kind.value} · {request.run_label}", self.game.layout.font_small, x, panel.y + gap * 2 + self.game.layout.font_large, self.game.palette.muted, width)
-        y = panel.y + gap * 3 + self.game.layout.font_large + self.game.layout.font_small
-        available_bottom = button_rects[0].y - gap * 2
-        rows = self._review_rows(request)
-        row_height = max(25, min(36, (available_bottom - y - 76) // max(1, len(rows))))
-        for label, value in rows:
-            self.game.draw_text_left(str(label), max(11, self.game.layout.font_small - 2), x, y, self.game.palette.muted, width // 2)
-            self.game.draw_text_left(str(value), max(11, self.game.layout.font_small - 2), x + width // 2, y, self.game.palette.text, width // 2)
-            y += row_height
+        metrics = self.game.layout
+        palette = self.game.palette
+        stack = Stack(self.game, panel.x + metrics.gap * 2, panel.y + metrics.gap * 2, panel.width - metrics.gap * 4)
+        stack.line(self.tr("training_review_title"), metrics.font_large, palette.text, heading=True)
+        stack.line(f"{request.kind.value} · {request.run_label}", metrics.font_small, palette.muted)
+        stack.space()
         workload = training_workload(request)
-        self.game.draw_text_left(workload.headline, max(13, self.game.layout.font_normal - 2), x, y + 10, self.game.palette.accent, width)
-        self.game.draw_text_left(self.tr("review_start_note"), max(10, self.game.layout.font_small - 3), x, y + 40, self.game.palette.muted, width)
+        headline_size = max(13, metrics.font_normal - 2)
+        tail = self.game.text_height(headline_size) + self.game.text_height(metrics.font_caption) + metrics.gap * 2
+        available_bottom = button_rects[0].y - metrics.gap * 2
+        rows = self._review_rows(request)
+        row_height = max(25, min(36, (available_bottom - stack.y - tail) // max(1, len(rows))))
+        for label, value in rows:
+            stack.row(str(label), str(value), metrics.font_caption, metrics.font_caption, palette.muted, palette.text, split=0.5, min_height=row_height)
+        stack.space()
+        stack.line(workload.headline, headline_size, palette.accent)
+        stack.line(self.tr("review_start_note"), metrics.font_caption, palette.muted)
         labels = ("Back to settings", "Starting…" if self.setup_starting else "Start training")
         font = pg.font.Font(self.game.font_name, max(12, self.game.layout.font_normal - 2))
         for index, (label, rect) in enumerate(zip(labels, button_rects)):

@@ -64,7 +64,7 @@ class DashboardPages:
                 axis_value = high - span * index / 4
                 self.game.draw_text_left(
                     f"{axis_value:.0f}",
-                    max(9, metrics.font_small - 3),
+                    metrics.font_caption,
                     chart.x - max(30, metrics.font_small * 2),
                     chart.y + chart.height * index // 4,
                     self.game.palette.muted,
@@ -105,7 +105,7 @@ class DashboardPages:
                 )
                 self.game.draw_text_left(
                     label,
-                    max(10, metrics.font_small - 2),
+                    metrics.font_caption,
                     legend_x + 13,
                     chart.bottom + metrics.gap,
                     self.game.palette.muted,
@@ -113,7 +113,7 @@ class DashboardPages:
                 legend_x += max(58, chart.width // 4)
             self.game.draw_text_left(
                 f"Gen {rows[0][0]}",
-                max(9, metrics.font_small - 3),
+                metrics.font_caption,
                 chart.x,
                 chart.bottom + metrics.font_small + metrics.gap,
                 self.game.palette.muted,
@@ -121,7 +121,7 @@ class DashboardPages:
             )
             self.game.draw_text_left(
                 f"Gen {rows[-1][0]}",
-                max(9, metrics.font_small - 3),
+                metrics.font_caption,
                 chart.right - max(60, chart.width // 4),
                 chart.bottom + metrics.font_small + metrics.gap,
                 self.game.palette.muted,
@@ -172,7 +172,7 @@ class DashboardPages:
             y = available_top + index * row_height
             self.game.draw_text_left(
                 label,
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 facts_panel.x + metrics.margin,
                 y,
                 self.game.palette.muted,
@@ -195,7 +195,7 @@ class DashboardPages:
             )
             self.game.draw_text_left(
                 f"W {insights.evaluation[0]}  •  D {insights.evaluation[1]}  •  L {insights.evaluation[2]}",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 bar.x,
                 bar.y - metrics.font_small,
                 self.game.palette.muted,
@@ -272,7 +272,7 @@ class DashboardPages:
         )
         self.game.draw_text(
             "WIN RATE" if total else "EVALUATION PENDING",
-            max(10, metrics.font_small - 2),
+            metrics.font_caption,
             center[0],
             center[1] + metrics.font_large // 2,
             self.game.palette.muted,
@@ -281,7 +281,7 @@ class DashboardPages:
             interval_low, interval_high = wilson_interval(wins, total)
             self.game.draw_text(
                 f"95% range {interval_low * 100:.0f}–{interval_high * 100:.0f}%",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 center[0],
                 center[1] + metrics.font_large // 2 + metrics.font_small,
                 self.game.palette.accent,
@@ -348,7 +348,7 @@ class DashboardPages:
                 )
                 self.game.draw_text_left(
                     f"{rate * 100:.1f}% · W {row_wins} D {row_draws} L {row_losses}",
-                    max(10, metrics.font_small - 2),
+                    metrics.font_caption,
                     outcomes.x + outcomes.width * 52 // 100,
                     y,
                     self.game.palette.accent,
@@ -381,7 +381,7 @@ class DashboardPages:
                 self.game.draw_text_left(label, metrics.font_small, outcomes.x + metrics.margin, y, self.game.palette.text, outcomes.width - metrics.margin * 2)
                 self.game.draw_text_left(
                     f"{count}  ·  {percentage * 100:.1f}%" if total else "pending",
-                    max(10, metrics.font_small - 2),
+                    metrics.font_caption,
                     outcomes.right - metrics.margin - max(100, outcomes.width // 4),
                     y,
                     color,
@@ -404,7 +404,7 @@ class DashboardPages:
             footer_text = f"Top counter: {insights.top_counter_name}{rate}"
         self.game.draw_text_left(
             footer_text,
-            max(10, metrics.font_small - 2),
+            metrics.font_caption,
             outcomes.x + metrics.margin,
             outcomes.bottom - metrics.margin,
             self.game.palette.muted,
@@ -425,7 +425,7 @@ class DashboardPages:
         )
         self.game.draw_text_left(
             f"Deck 1 fitness {item.score:+.1f}  •  generation {item.generation}  •  {item.shared_cards} shared cards",
-            max(10, metrics.font_small - 2),
+            metrics.font_caption,
             rect.x + metrics.gap,
             rect.y + metrics.gap + metrics.font_small * 2,
             color,
@@ -437,7 +437,7 @@ class DashboardPages:
         )
         self.game.draw_text_left(
             snippets[0],
-            max(10, metrics.font_small - 3),
+            metrics.font_caption,
             rect.x + metrics.gap,
             rect.bottom - metrics.gap - metrics.font_small,
             self.game.palette.muted,
@@ -445,7 +445,7 @@ class DashboardPages:
         )
         self.game.draw_text_left(
             snippets[1],
-            max(10, metrics.font_small - 3),
+            metrics.font_caption,
             rect.x + metrics.gap,
             rect.bottom - metrics.gap,
             self.game.palette.muted,
@@ -503,7 +503,7 @@ class DashboardPages:
             )
             self.game.draw_text_left(
                 "Deck 1 perspective · at most 7 shared card copies",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 panel.x + metrics.margin,
                 panel.y + metrics.margin + metrics.font_normal,
                 self.game.palette.muted,
@@ -590,7 +590,7 @@ class DashboardPages:
                 if is_evaluation
                 else "Average fitness of decks containing each card"
             ),
-            max(10, metrics.font_small - 2),
+            metrics.font_caption,
             cards.x + metrics.margin,
             cards.y + metrics.margin + metrics.font_normal,
             self.game.palette.muted,
@@ -632,7 +632,7 @@ class DashboardPages:
             )
             self.game.draw_text(
                 f"95% win-rate range {interval_low * 100:.0f}–{interval_high * 100:.0f}% · descriptive, not causal",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 cards.centerx,
                 cards.y + cards.height * 2 // 3 + metrics.font_normal,
                 self.game.palette.accent,
@@ -645,7 +645,7 @@ class DashboardPages:
                 )
                 self.game.draw_text(
                     f"Top counter: {insights.top_counter_name}{counter_rate}",
-                    max(10, metrics.font_small - 2),
+                    metrics.font_caption,
                     cards.centerx,
                     cards.bottom - metrics.margin,
                     self.game.palette.danger,
@@ -683,7 +683,7 @@ class DashboardPages:
             self._draw_dashboard_bar(bar, abs(score) / max_score, self.game.palette.success)
             self.game.draw_text_left(
                 f"{score:.1f} · {uses}x",
-                max(10, metrics.font_small - 3),
+                metrics.font_caption,
                 bar.right + metrics.gap,
                 bar.centery,
                 self.game.palette.muted,

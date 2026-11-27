@@ -18,7 +18,7 @@ class MatchupScreen:
         palette = self.game.palette
         stack.line(f"DECK {side}", metrics.font_small, color)
         stack.line(deck.name or deck.deck_id or f"Deck {side}", metrics.font_normal, palette.text)
-        stack.line(f"ID {deck.deck_id or 'unavailable'}", max(10, metrics.font_small - 3), palette.muted)
+        stack.line(f"ID {deck.deck_id or 'unavailable'}", metrics.font_caption, palette.muted)
         stack.space()
         if not deck.composition_available:
             stack.line("Composition unavailable", metrics.font_small, palette.danger)
@@ -31,7 +31,7 @@ class MatchupScreen:
         for card in deck.cards:
             stack.row(
                 f"{card.copies}×  {card.name}", card.color,
-                metrics.font_small, max(10, metrics.font_small - 3),
+                metrics.font_small, metrics.font_caption,
                 palette.text, self._counter_card_color(card.color, palette),
                 split=0.70,
             )
@@ -43,7 +43,7 @@ class MatchupScreen:
         palette = self.game.palette
         stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line("THE TWO FIXED DECKS", max(15, metrics.font_normal - 3), palette.text, heading=True)
-        stack.line(run_identity, max(10, metrics.font_small - 3), palette.muted)
+        stack.line(run_identity, metrics.font_caption, palette.muted)
         stack.space()
         color_a, color_b, _ = self._matchup_side_colors()
         self._draw_matchup_deck(stack, detail.deck_a, "A", color_a)
@@ -66,7 +66,7 @@ class MatchupScreen:
         )
 
     def _checkpoint_label_size(self):
-        return max(10, self.game.layout.font_small - 2)
+        return self.game.layout.font_caption
 
     def _checkpoint_bar_height(self):
         return max(10, self.game.layout.target_height // 4)
@@ -157,12 +157,12 @@ class MatchupScreen:
             stack.line("Final checkpoint pending", metrics.font_normal, palette.accent)
             stack.wrapped(
                 "Only a valid checkpoint at the requested final generation is treated as final.",
-                max(10, metrics.font_small - 2),
+                metrics.font_caption,
                 palette.muted,
             )
         else:
             rates = final.rates
-            stack.line(f"Generation {final.generation} · {final.games} games", max(10, metrics.font_small - 2), palette.muted)
+            stack.line(f"Generation {final.generation} · {final.games} games", metrics.font_caption, palette.muted)
             for label, color in (
                 (f"Deck A · {rates[0] * 100:.1f}% ({final.deck_a_wins}/{final.games})", color_a),
                 (f"Deck B · {rates[2] * 100:.1f}% ({final.deck_b_wins}/{final.games})", color_b),
@@ -170,14 +170,14 @@ class MatchupScreen:
             ):
                 stack.line(label, metrics.font_small, color)
             if final.games < COMPARISON_TARGET:
-                stack.line(self.tr("results_small_sample"), max(9, metrics.font_small - 3), palette.danger)
+                stack.line(self.tr("results_small_sample"), metrics.font_caption, palette.danger)
             baseline = next(
                 (row for row in detail.checkpoints if row.generation == 1 and row.valid),
                 None,
             )
             if baseline is not None and baseline is not final:
                 change = (rates[0] - baseline.rates[0]) * 100
-                stack.line(f"Deck A: {change:+.1f} points from gen 1", max(10, metrics.font_small - 2), color_a)
+                stack.line(f"Deck A: {change:+.1f} points from gen 1", metrics.font_caption, color_a)
         stack.space()
         stack.rule(palette.border)
         stack.space()
@@ -201,7 +201,7 @@ class MatchupScreen:
         for label, value in facts:
             stack.row(
                 label, value,
-                max(9, metrics.font_small - 7), max(10, metrics.font_small - 5),
+                metrics.font_caption, metrics.font_caption,
                 palette.muted, palette.text,
                 split=0.58, min_height=max(22, metrics.font_small + 3),
             )

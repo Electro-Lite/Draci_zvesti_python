@@ -529,6 +529,8 @@ def _wide_layout(metrics, kind, header, body, gap):
     controls: dict[str, RectSpec] = {}
     target = max(36, min(44, metrics.target_height))
     pad = max(12, gap)
+    label_room = round(metrics.font_caption * 1.3) + 2  # space above a field for its caption
+    row_pitch = label_room + target + 2
 
     rail_inner = rail.inset(pad)
     y = rail_inner.y + 52
@@ -551,87 +553,70 @@ def _wide_layout(metrics, kind, header, body, gap):
     controls["advanced"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
 
     inner = config.inset(pad)
-    chip_y = inner.y + 58
+    chip_y = inner.y + 52
     chip_gap = 8
     chip_width = (inner.width - chip_gap * 3) // 4
     for index in range(4):
         controls[f"preset_{index}"] = RectSpec(
             inner.x + index * (chip_width + chip_gap), chip_y, chip_width, target
         )
-    field_top = chip_y + target + 28
-    row_height = max(62, target + 22)
+    field_top = chip_y + target + 10
     if kind == TrainingKind.MATCHUP_EVALUATION:
-        row = RectSpec(inner.x, field_top, inner.width, row_height)
+        row = RectSpec(inner.x, field_top, inner.width, row_pitch)
         left, right = _columns(row, (1, 1), gap)
-        controls["run_label"] = RectSpec(left.x, left.y + 18, left.width, target)
-        controls["deck_id"] = RectSpec(right.x, right.y + 18, right.width, target)
-        row = RectSpec(inner.x, field_top + row_height + 6, inner.width, row_height)
+        controls["run_label"] = RectSpec(left.x, left.y + label_room, left.width, target)
+        controls["deck_id"] = RectSpec(right.x, right.y + label_room, right.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch, inner.width, row_pitch)
         opponent, generations, workers = _columns(row, (2, 1, 1), gap)
-        controls["opponent_deck_id"] = RectSpec(opponent.x, opponent.y + 18, opponent.width, target)
-        controls["evaluator_generations"] = RectSpec(generations.x, generations.y + 18, generations.width, target)
-        controls["workers"] = RectSpec(workers.x, workers.y + 18, workers.width, target)
+        controls["opponent_deck_id"] = RectSpec(opponent.x, opponent.y + label_room, opponent.width, target)
+        controls["evaluator_generations"] = RectSpec(generations.x, generations.y + label_room, generations.width, target)
+        controls["workers"] = RectSpec(workers.x, workers.y + label_room, workers.width, target)
 
         evidence_inner = evidence.inset(pad)
-        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_height)
+        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_pitch)
         games, checkpoints, decks = _columns(row, (1, 1, 1), gap)
-        controls["evaluation_games"] = RectSpec(games.x, games.y + 18, games.width, target)
-        controls["checkpoint_display"] = RectSpec(checkpoints.x, checkpoints.y + 18, checkpoints.width, target)
-        controls["deck_status"] = RectSpec(decks.x, decks.y + 18, decks.width, target)
+        controls["evaluation_games"] = RectSpec(games.x, games.y + label_room, games.width, target)
+        controls["checkpoint_display"] = RectSpec(checkpoints.x, checkpoints.y + label_room, checkpoints.width, target)
+        controls["deck_status"] = RectSpec(decks.x, decks.y + label_room, decks.width, target)
     elif kind in COUNTER_KINDS:
-        row = RectSpec(inner.x, field_top, inner.width, row_height)
+        row = RectSpec(inner.x, field_top, inner.width, row_pitch)
         left, right = _columns(row, (1, 1), gap)
-        controls["run_label"] = RectSpec(left.x, left.y + 18, left.width, target)
-        controls["deck_id"] = RectSpec(right.x, right.y + 18, right.width, target)
-        row = RectSpec(inner.x, field_top + row_height + 6, inner.width, row_height)
+        controls["run_label"] = RectSpec(left.x, left.y + label_room, left.width, target)
+        controls["deck_id"] = RectSpec(right.x, right.y + label_room, right.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch, inner.width, row_pitch)
         outer, controller, workers = _columns(row, (1, 1, 1), gap)
-        controls["outer_generations"] = RectSpec(outer.x, outer.y + 18, outer.width, target)
-        controls["evaluator_generations"] = RectSpec(controller.x, controller.y + 18, controller.width, target)
-        controls["workers"] = RectSpec(workers.x, workers.y + 18, workers.width, target)
-        row = RectSpec(inner.x, field_top + (row_height + 6) * 2, inner.width, row_height)
+        controls["outer_generations"] = RectSpec(outer.x, outer.y + label_room, outer.width, target)
+        controls["evaluator_generations"] = RectSpec(controller.x, controller.y + label_room, controller.width, target)
+        controls["workers"] = RectSpec(workers.x, workers.y + label_room, workers.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch * 2, inner.width, row_pitch)
         level, banned = _columns(row, (1, 2), gap)
-        controls["max_card_power"] = RectSpec(level.x, level.y + 18, level.width, target)
-        controls["banned_card_ids"] = RectSpec(banned.x, banned.y + 18, banned.width, target)
+        controls["max_card_power"] = RectSpec(level.x, level.y + label_room, level.width, target)
+        controls["banned_card_ids"] = RectSpec(banned.x, banned.y + label_room, banned.width, target)
 
         evidence_inner = evidence.inset(pad)
-        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_height)
+        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_pitch)
         games, persistence, pool = _columns(row, (1, 1, 1), gap)
-        controls["evaluation_games"] = RectSpec(games.x, games.y + 18, games.width, target)
-        controls["persistence_display"] = RectSpec(persistence.x, persistence.y + 18, persistence.width, target)
-        controls["counter_pool"] = RectSpec(pool.x, pool.y + 18, pool.width, target)
+        controls["evaluation_games"] = RectSpec(games.x, games.y + label_room, games.width, target)
+        controls["persistence_display"] = RectSpec(persistence.x, persistence.y + label_room, persistence.width, target)
+        controls["counter_pool"] = RectSpec(pool.x, pool.y + label_room, pool.width, target)
     else:
-        evolution_row_height = max(54, target + 10)
-        row = RectSpec(inner.x, field_top, inner.width, evolution_row_height)
+        row = RectSpec(inner.x, field_top, inner.width, row_pitch)
         left, right = _columns(row, (1, 1), gap)
-        controls["run_label"] = RectSpec(left.x, left.y + 18, left.width, target)
-        controls["seeds"] = RectSpec(right.x, right.y + 18, right.width, target)
-        row = RectSpec(
-            inner.x,
-            field_top + evolution_row_height + 4,
-            inner.width,
-            evolution_row_height,
-        )
+        controls["run_label"] = RectSpec(left.x, left.y + label_room, left.width, target)
+        controls["seeds"] = RectSpec(right.x, right.y + label_room, right.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch * 1, inner.width, row_pitch)
         outer, inner_gen, matches = _columns(row, (1, 1, 1), gap)
-        controls["outer_generations"] = RectSpec(outer.x, outer.y + 18, outer.width, target)
-        controls["evaluator_generations"] = RectSpec(inner_gen.x, inner_gen.y + 18, inner_gen.width, target)
-        controls["matches_per_genome"] = RectSpec(matches.x, matches.y + 18, matches.width, target)
-        row = RectSpec(
-            inner.x,
-            field_top + (evolution_row_height + 4) * 2,
-            inner.width,
-            evolution_row_height,
-        )
+        controls["outer_generations"] = RectSpec(outer.x, outer.y + label_room, outer.width, target)
+        controls["evaluator_generations"] = RectSpec(inner_gen.x, inner_gen.y + label_room, inner_gen.width, target)
+        controls["matches_per_genome"] = RectSpec(matches.x, matches.y + label_room, matches.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch * 2, inner.width, row_pitch)
         workers, holdout = _columns(row, (1, 1), gap)
-        controls["workers"] = RectSpec(workers.x, workers.y + 18, workers.width, target)
-        controls["holdout_seed_pairs"] = RectSpec(holdout.x, holdout.y + 18, holdout.width, target)
-        row = RectSpec(
-            inner.x,
-            field_top + (evolution_row_height + 4) * 3,
-            inner.width,
-            evolution_row_height,
-        )
+        controls["workers"] = RectSpec(workers.x, workers.y + label_room, workers.width, target)
+        controls["holdout_seed_pairs"] = RectSpec(holdout.x, holdout.y + label_room, holdout.width, target)
+        row = RectSpec(inner.x, field_top + row_pitch * 3, inner.width, row_pitch)
         level, banned = _columns(row, (1, 2), gap)
-        controls["max_card_power"] = RectSpec(level.x, level.y + 18, level.width, target)
-        controls["banned_card_ids"] = RectSpec(banned.x, banned.y + 18, banned.width, target)
+        controls["max_card_power"] = RectSpec(level.x, level.y + label_room, level.width, target)
+        controls["banned_card_ids"] = RectSpec(banned.x, banned.y + label_room, banned.width, target)
 
     controls["launch"] = RectSpec(
         summary.x + pad,

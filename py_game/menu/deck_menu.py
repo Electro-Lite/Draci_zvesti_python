@@ -373,7 +373,7 @@ class DeckMenu(Menu):
             for index, (card, count) in enumerate(groups[:shown_count]):
                 image_rect = RectSpec(preview_x + index * slot_w, rect.y + (rect.height - thumb_h) // 2, thumb_w, thumb_h)
                 self.game.display.blit(self.game.assets.image(getattr(card, "image", None), (thumb_w, thumb_h)), (image_rect.x, image_rect.y))
-                self.game.draw_text(f"×{count}", max(11, m.font_small - 2), image_rect.right + 10, rect.y + rect.height // 2, self.game.palette.muted)
+                self.game.draw_text(f"×{count}", m.font_caption, image_rect.right + 10, rect.y + rect.height // 2, self.game.palette.muted)
                 self.row_targets.append(("card", entry, card, image_rect))
             remaining = len(groups) - shown_count
             if remaining > 0 and capacity:
