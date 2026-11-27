@@ -924,20 +924,14 @@ class PygameServiceTests(unittest.TestCase):
             START_KEY=False,
             DISPLAY_H=720,
             layout=SimpleNamespace(target_height=48),
-            events=(
-                SimpleNamespace(
-                    type=pg.MOUSEBUTTONDOWN,
-                    button=1,
-                    clicks=2,
-                    pos=(20, 20),
-                ),
-            ),
+            events=(),
             mouse_clicked=True,
             mouse_position=(20, 20),
             mouse_wheel=0,
         )
         menu = TrainingMenu.__new__(TrainingMenu)
         menu.game = game
+        menu._last_click = (None, 0)
         menu.dashboard_page = 1
         menu.dashboard_scroll = 0
         menu.dashboard_max_scroll = 0
@@ -954,7 +948,10 @@ class PygameServiceTests(unittest.TestCase):
         menu._dashboard_pages = Mock(return_value=("one", "two", "three"))
         menu._activate_evolution_button = Mock()
 
-        menu._check_evolution_dashboard_input()
+        with patch("pygame.time.get_ticks", side_effect=[1000, 1250]):
+            menu._check_evolution_dashboard_input()
+            menu._activate_evolution_button.assert_not_called()  # a single click only selects
+            menu._check_evolution_dashboard_input()
 
         self.assertEqual(menu.evolution_selected_deck_id, "generated-deck")
         menu._activate_evolution_button.assert_called_once_with("adopt", detail)

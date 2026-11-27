@@ -440,6 +440,19 @@ class WidgetTests(unittest.TestCase):
                         f"{filename} has no glyph for {char!r}",
                     )
 
+    def test_double_click_needs_the_same_item_within_the_time_limit(self):
+        from py_game.menu.training_menu import TrainingMenu
+
+        menu = TrainingMenu.__new__(TrainingMenu)
+        menu._last_click = (None, 0)
+        with patch("pygame.time.get_ticks", side_effect=[1000, 1200, 2000, 2100, 2200, 2300]):
+            self.assertFalse(menu._is_double_click("run:1"))   # first click
+            self.assertTrue(menu._is_double_click("run:1"))    # repeated within 400 ms
+            self.assertFalse(menu._is_double_click("run:1"))   # a third click starts over
+            self.assertFalse(menu._is_double_click("run:2"))   # different item
+            self.assertFalse(menu._is_double_click("run:1"))   # back to run 1, no repeat
+            self.assertFalse(menu._is_double_click("run:2"))
+
     def test_missing_font_file_falls_back_to_none(self):
         from py_game.theme import bundled_font
 

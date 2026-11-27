@@ -265,6 +265,7 @@ class TrainingMenu(Menu):
         self.run_page = 0
         self.run_selected = 0
         self.run_buttons = []
+        self._last_click = (None, 0)
         self.run_page_items = []
         self.run_filter_status_index = 0
         self.run_filter_mission_index = 0
@@ -2290,6 +2291,19 @@ class TrainingMenu(Menu):
             if 0 <= index < len(self.run_page_items):
                 self.run_selected = index
 
+    DOUBLE_CLICK_MS = 400
+
+    def _is_double_click(self, key):
+        """True when this click repeats the previous one on the same item quickly.
+
+        pygame 2 events carry no click count, so the timing is tracked here.
+        """
+        now = pg.time.get_ticks()
+        previous_key, previous_time = self._last_click
+        repeated = key == previous_key and now - previous_time <= self.DOUBLE_CLICK_MS
+        self._last_click = (None, 0) if repeated else (key, now)
+        return repeated
+
     def _selected_library_run(self):
         if not self.run_page_items:
             return None
@@ -2345,14 +2359,7 @@ class TrainingMenu(Menu):
                         index = int(button.key.split(":", 1)[1])
                         if 0 <= index < len(self.run_page_items):
                             self.run_selected = index
-                            double_clicked = any(
-                                event.type == pg.MOUSEBUTTONDOWN
-                                and event.button == 1
-                                and getattr(event, "clicks", 1) >= 2
-                                and button.rect.contains(event.pos)
-                                for event in self.game.events
-                            )
-                            if double_clicked:
+                            if self._is_double_click(button.key):
                                 self._open_selected_run()
                         return
                     self._activate_run_library_button(button.key)
@@ -3475,13 +3482,7 @@ class TrainingMenu(Menu):
                 if rect.contains(self.game.mouse_position):
                     self.evolution_focus = "decks"
                     self.evolution_selected_deck_id = key
-                    if any(
-                        event.type == pg.MOUSEBUTTONDOWN
-                        and event.button == 1
-                        and getattr(event, "clicks", 1) >= 2
-                        and rect.contains(event.pos)
-                        for event in self.game.events
-                    ):
+                    if self._is_double_click(key):
                         self._activate_evolution_button("adopt", detail)
                     return
             for index, button in enumerate(self.dashboard_buttons):
