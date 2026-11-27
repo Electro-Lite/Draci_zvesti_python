@@ -4,7 +4,7 @@ One page. Every value below lives in code; change it there, not in a screen.
 
 ## Type
 - Body text is Source Sans 3 Medium, headings are EB Garamond SemiBold (`heading=True`, drawn 12 % larger because of its small x-height). Both are bundled in `fonts/`.
-- Sizes come from `LayoutMetrics`: `font_small`, `font_normal`, `font_large`. A caption is `font_small` minus a few points and never below 9 px.
+- Sizes come from `LayoutMetrics`: `font_caption` (about 14 px at 1280×720, never below 12), `font_small`, `font_normal`, `font_large`. Do not subtract from a size to get a smaller one.
 - EB Garamond has no `✓`; do not put it in a heading.
 
 ## Colour (`theme.Palette`)
@@ -25,7 +25,8 @@ Panels have one neutral border; only a warning panel gets a red edge.
 
 ## Layout
 - Spacing is `LayoutMetrics.margin` and `.gap`; rows are `.target_height`. Use `columns()` and `vertical_rows()` to split an area.
-- **Never place a line with a hand-tuned offset** (`y + 18`, `y += font_normal`). Use `ui.stack.Stack`: each line moves the cursor down by its own measured height, and a row is never shorter than its text.
+- **Never place a line with a hand-tuned offset** (`y + 18`, `y += font_normal`). Use `ui.stack.Stack`: each line moves the cursor down by its own measured height, and a row is never shorter than its text. `_panel_header` gives every panel the same heading padding and returns the stack below it.
+- **Size a panel from its content.** Write what a panel shows as one function of a `Stack` that either draws or measures (`Stack(..., drawing=False)`, `_measured_height`); the layout asks for each panel's height at the width it gets, and wide columns share one height.
 - Settings-style screens are a list of `ui.form.FormRow`s (toggle, choice, slider, dropdown, field, stepper). A control shows its value; a button never carries one.
 - Everything text-heavy stops growing at `MAX_SCALE` (1.25). Artwork that should keep growing uses `window_scale`.
 - Safety nets, not a design tool: `Button.draw` shrinks a label that overflows, `draw_text_left` shrinks text to 65 % before truncating.
