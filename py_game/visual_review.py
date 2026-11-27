@@ -104,20 +104,8 @@ def _play(game, output, size):
 def _local(game, output, size):
     menu = BasicPlayMenu(game)
     menu.refresh_layout()
-    labels = [
-        f"Player 1: {menu._controller(1).value}",
-        "Player 1 deck: Select deck",
-        f"Player 1 model: {menu._model_label(1)}",
-        f"Player 2: {menu._controller(2).value}",
-        "Player 2 deck: Select deck",
-        f"Player 2 model: {menu._model_label(2)}",
-        "Start match",
-        "Back",
-    ]
-    menu.build_menu_buttons(labels, 0, top_ratio=0.20, bottom_ratio=0.88, width_ratio=0.70)
-    menu.draw_background()
-    menu.draw_title("Local Match", "Choose decks and controllers for both players")
-    menu.draw_buttons()
+    menu._build_layout()
+    menu._draw_menu()
     _save(game, output, "local-match", size)
 
 

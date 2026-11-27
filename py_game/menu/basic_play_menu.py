@@ -13,11 +13,15 @@ from py_game.match_setup import (
     validate_match_setup,
 )
 from py_game.menu.base_menu import Menu
+from py_game.ui.deck_preview import draw_deck_strip
+from py_game.ui.form import FormRow, draw_form, hit_part, place_rows
+from py_game.ui.layout import RectSpec
+from py_game.ui.widgets import Button
 from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
     from py_game.game import Game
-from py_game.theme import BORDER, RADIUS_SM
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
 
 
 class PlayMenuState(Enum):
@@ -47,11 +51,10 @@ class BasicPlayMenu(Menu):
         self.artifacts = {1: [], 2: []}
         self.deck_options = DBUtil().get_all_deck_options()
         self.deck_ids = [deck_id for deck_id, _name in self.deck_options]
+        self.decks = {1: None, 2: None}
+        self.panels = {}
         self.message = ""
         self.message_color = self.game.WHITE
-        self.row_y = self.mid_h - 70
-        self.row_gap = 35
-        self.offset = -180
 
     @property
     def state(self):
@@ -93,6 +96,7 @@ class BasicPlayMenu(Menu):
     def _refresh_player_artifacts(self, player_number: int):
         deck_id = self.p1_deck_id if player_number == 1 else self.p2_deck_id
         deck = DBUtil().load_deck(deck_id) if deck_id else None
+        self.decks[player_number] = deck
         self.artifacts[player_number] = (
             discover_player_artifacts(deck) if deck is not None else []
         )
@@ -189,22 +193,66 @@ class BasicPlayMenu(Menu):
         elif self.state == PlayMenuState.BACK:
             self._return()
 
+    PLAYER_STATES = {
+        1: {"controller": PlayMenuState.P1_CONTROLLER, "deck": PlayMenuState.P1_DECK, "model": PlayMenuState.P1_MODEL},
+        2: {"controller": PlayMenuState.P2_CONTROLLER, "deck": PlayMenuState.P2_DECK, "model": PlayMenuState.P2_MODEL},
+    }
+
+    def _state_enabled(self, state: PlayMenuState) -> bool:
+        if state == PlayMenuState.P1_MODEL:
+            return self._controller(1) == ControllerKind.TRAINED_AI
+        if state == PlayMenuState.P2_MODEL:
+            return self._controller(2) == ControllerKind.TRAINED_AI
+        return True
+
+    def _move(self, direction: int):
+        """Up/Down step through the states, skipping a model row that does not apply."""
+        for _ in self.states:
+            self.state_index = (self.state_index + direction) % len(self.states)
+            if self._state_enabled(self.state):
+                return
+
+    def _click_player(self, number: int, position) -> bool:
+        panel = self.panels[number]
+        states = self.PLAYER_STATES[number]
+        for placed in panel["rows"]:
+            if not placed.rect.contains(position) or not placed.row.enabled:
+                continue
+            self.state_index = self.states.index(states[placed.row.key])
+            part = hit_part(placed, position)
+            if placed.row.key == "controller" and part:
+                setattr(self, f"p{number}_controller_index", int(part.split(":")[1]))
+            elif placed.row.key == "deck":
+                self._choose_deck(number)
+            elif placed.row.key == "model" and part:
+                self._handle_horizontal(-1 if part == "prev" else 1)
+            return True
+        if panel["strip"].contains(position):
+            self.state_index = self.states.index(states["deck"])
+            self._choose_deck(number)
+            return True
+        return False
+
     def check_input(self):
         if self.game.LEFT_KEY:
             self._handle_horizontal(-1)
         if self.game.RIGHT_KEY:
             self._handle_horizontal(1)
         if self.game.UP_KEY:
-            self.state_index = (self.state_index - 1) % len(self.states)
+            self._move(-1)
         if self.game.DOWN_KEY:
-            self.state_index = (self.state_index + 1) % len(self.states)
+            self._move(1)
         if self.game.BACK_KEY:
             self._return()
             return
-        clicked = self.clicked_button()
-        if clicked is not None:
-            self.state_index = clicked
-            self._activate_current()
+        if self.game.mouse_clicked:
+            position = self.game.mouse_position
+            if self._click_player(1, position) or self._click_player(2, position):
+                return
+            clicked = self.clicked_button()
+            if clicked is not None:
+                self.state_index = self.states.index((PlayMenuState.START, PlayMenuState.BACK)[clicked])
+                self._activate_current()
         elif self.game.START_KEY:
             self._activate_current()
 
@@ -219,46 +267,81 @@ class BasicPlayMenu(Menu):
             return self.tr("no_trained_model")
         return artifact.label
 
+    def _player_rows(self, number: int) -> list[FormRow]:
+        trained = self._controller(number) == ControllerKind.TRAINED_AI
+        deck_id = self.p1_deck_id if number == 1 else self.p2_deck_id
+        controller_index = self.p1_controller_index if number == 1 else self.p2_controller_index
+        return [
+            FormRow(
+                "controller", self.tr("local_controller"), "choice",
+                choices=tuple(self.tr(f"controller_{kind.name.lower()}") for kind in self.controller_kinds),
+                active=controller_index,
+            ),
+            FormRow("deck", self.tr("local_deck"), "dropdown", value=self._deck_label(deck_id)),
+            FormRow(
+                "model", self.tr("local_model"), "stepper", value=self._model_label(number),
+                enabled=trained and bool(self.artifacts[number]),
+            ),
+        ]
+
+    def _build_layout(self):
+        """Two player panels side by side, with Start and Back centred below."""
+        metrics, width, height = self.game.layout, self.game.DISPLAY_W, self.game.DISPLAY_H
+        area = RectSpec(metrics.margin, int(height * 0.19), width - metrics.margin * 2, int(height * 0.60))
+        footer_width = min(int(width * 0.5), round(560 * max(1.0, metrics.scale)))
+        footer = RectSpec((width - footer_width) // 2, area.bottom + metrics.gap * 2, footer_width, metrics.target_height)
+        row_height = min(metrics.target_height, max(28, area.height // 9))
+        self.panels = {}
+        for number, panel in zip((1, 2), metrics.columns(area, (1, 1), gap=metrics.gap * 2)):
+            inner = panel.inset(metrics.gap)
+            heading = round(metrics.font_large * 1.2)
+            top = inner.y + heading + metrics.gap
+            rects = [RectSpec(inner.x, top + i * (row_height + metrics.gap // 2), inner.width, row_height) for i in range(3)]
+            strip_top = rects[-1].bottom + metrics.gap
+            self.panels[number] = {
+                "rect": panel,
+                "heading": (inner.x + metrics.gap // 2, inner.y + heading // 2),
+                "rows": place_rows(self._player_rows(number), rects, metrics, control_ratio=0.62),
+                "strip": RectSpec(inner.x, strip_top, inner.width, max(1, inner.bottom - strip_top)),
+            }
+        start, back = metrics.columns(footer, (1, 1))
+        self.buttons = [
+            Button("start", self.tr("start_match"), start, selected=self.state == PlayMenuState.START),
+            Button("back", self.tr("back"), back, selected=self.state == PlayMenuState.BACK),
+        ]
+
+    def _draw_menu(self):
+        self.draw_background()
+        self.draw_title(self.tr("local_title"), self.tr("local_subtitle"))
+        palette, metrics = self.game.palette, self.game.layout
+        for number, panel in self.panels.items():
+            rect = panel["rect"]
+            box = pg.Rect(rect.x, rect.y, rect.width, rect.height)
+            pg.draw.rect(self.game.display, palette.panel, box, border_radius=RADIUS_LG)
+            pg.draw.rect(self.game.display, palette.border, box, BORDER_HAIRLINE, border_radius=RADIUS_LG)
+            x, y = panel["heading"]
+            self.game.draw_text_left(
+                self.tr("local_player", number=number), metrics.font_large, x, y, palette.text,
+                box.width - metrics.gap * 2, heading=True,
+            )
+            states = self.PLAYER_STATES[number]
+            selected = next((i for i, placed in enumerate(panel["rows"]) if states[placed.row.key] == self.state), -1)
+            draw_form(self.game, panel["rows"], selected)
+            deck = self.decks[number]
+            draw_deck_strip(self.game, panel["strip"], deck, self.tr("select_deck"))
+        self.draw_buttons()
+        self.draw_message(self.message, self.message_color)
+
     def display_menu(self):
         self.run_display = True
         self.game.reset_keys()
         while self.run_display and self.game.running:
             self.begin_frame()
-            labels = [
-                self.tr("player_controller", number=1, controller=self._controller_label(1)),
-                self.tr("player_deck", number=1, deck=self._deck_label(self.p1_deck_id)),
-                self.tr("player_model", number=1, model=self._model_label(1)),
-                self.tr("player_controller", number=2, controller=self._controller_label(2)),
-                self.tr("player_deck", number=2, deck=self._deck_label(self.p2_deck_id)),
-                self.tr("player_model", number=2, model=self._model_label(2)),
-                self.tr("start_match"),
-                self.tr("back"),
-            ]
-            enabled = [
-                True,
-                True,
-                self._controller(1) == ControllerKind.TRAINED_AI,
-                True,
-                True,
-                self._controller(2) == ControllerKind.TRAINED_AI,
-                True,
-                True,
-            ]
-            self.build_menu_buttons(
-                labels,
-                self.state_index,
-                top_ratio=0.20,
-                bottom_ratio=0.88,
-                width_ratio=0.70,
-                enabled=enabled,
-            )
+            self._build_layout()
             self.check_input()
             if not self.run_display:
                 break
-            self.draw_background()
-            self.draw_title(self.tr("local_title"), self.tr("local_subtitle"))
-            self.draw_buttons()
-            self.draw_message(self.message, self.message_color)
+            self._draw_menu()
             self.blit_screen()
 
     def select_deck_dialog(

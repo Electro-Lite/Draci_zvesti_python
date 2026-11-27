@@ -20,12 +20,13 @@ from py_game.ui.layout import LayoutMetrics, RectSpec
 class FormRow:
     key: str
     label: str
-    kind: str  # "toggle", "choice", "slider", "dropdown" or "field"
+    kind: str  # "toggle", "choice", "slider", "dropdown", "field" or "stepper"
     value: str = ""  # shown by dropdowns, fields, sliders and toggles
     on: bool = False  # toggle state
     choices: tuple[str, ...] = ()  # segment labels of a "choice"
     active: int = 0  # index of the active segment
     fraction: float = 0.0  # slider position, 0..1
+    enabled: bool = True  # a disabled row is drawn muted and cannot be clicked
 
 
 @dataclass
@@ -37,19 +38,24 @@ class PlacedRow:
 
 
 def place_rows(
-    rows: list[FormRow], rects: list[RectSpec], metrics: LayoutMetrics
+    rows: list[FormRow],
+    rects: list[RectSpec],
+    metrics: LayoutMetrics,
+    control_ratio: float = 0.46,
 ) -> list[PlacedRow]:
     placed = []
     for row, rect in zip(rows, rects):
         inset = max(3, rect.height // 7)
-        control_width = max(150, int(rect.width * 0.46))
+        control_width = max(150, int(rect.width * control_ratio))
         control = RectSpec(
             rect.right - control_width - metrics.gap,
             rect.y + inset,
             control_width,
             max(1, rect.height - inset * 2),
         )
-        if row.kind == "choice":
+        if not row.enabled:
+            parts = {}
+        elif row.kind == "choice":
             count = max(1, len(row.choices))
             width = control.width // count
             parts = {
@@ -65,6 +71,12 @@ def place_rows(
             parts = {"track": RectSpec(control.x, control.y, int(control.width * 0.66), control.height)}
         elif row.kind == "toggle":
             parts = {"switch": control}
+        elif row.kind == "stepper":
+            side = control.height
+            parts = {
+                "prev": RectSpec(control.x, control.y, side, control.height),
+                "next": RectSpec(control.right - side, control.y, side, control.height),
+            }
         else:
             parts = {"box": control}
         placed.append(PlacedRow(row, rect, control, parts))
@@ -104,7 +116,7 @@ def draw_form(game, placed_rows: list[PlacedRow], selected: int) -> None:
             metrics.font_normal,
             rect.x + metrics.gap,
             rect.centery,
-            palette.text,
+            palette.text if placed.row.enabled else palette.muted,
             placed.control.x - rect.x - metrics.gap * 2,
         )
         _DRAWERS[placed.row.kind](game, placed)
@@ -167,6 +179,26 @@ def _draw_choice(game, placed: PlacedRow) -> None:
         )
 
 
+def _draw_stepper(game, placed: PlacedRow) -> None:
+    palette = game.palette
+    box = _box(game, placed)
+    side = box.height
+    colour = palette.text if placed.row.enabled else palette.border
+    for name, direction in (("prev", -1), ("next", 1)):
+        if name not in placed.parts:
+            continue
+        part = placed.parts[name]
+        cx, cy, r = part.center[0], part.center[1], max(4, side // 6)
+        pg.draw.polygon(
+            game.display, colour,
+            [(cx + direction * r, cy), (cx - direction * r, cy - r), (cx - direction * r, cy + r)],
+        )
+    game.draw_text_left(
+        placed.row.value, game.layout.font_normal, box.x + side, box.centery,
+        palette.text if placed.row.enabled else palette.muted, box.width - side * 2,
+    )
+
+
 def _draw_slider(game, placed: PlacedRow) -> None:
     palette, c = game.palette, placed.control
     track_part = placed.parts["track"]
@@ -190,4 +222,5 @@ _DRAWERS = {
     "slider": _draw_slider,
     "dropdown": _draw_dropdown,
     "field": _draw_field,
+    "stepper": _draw_stepper,
 }
