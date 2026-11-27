@@ -65,7 +65,9 @@ from py_game.training_service import (
 REVIEW_SIZES = ((640, 480), (800, 600), (1024, 768), (1280, 720), (1600, 900), (1920, 1080))
 
 
-def _save(game: Game, output: Path, name: str, size: tuple[int, int]) -> None:
+def _save(game: Game, output: Path | None, name: str, size: tuple[int, int]) -> None:
+    if output is None:  # the screen was only rendered, e.g. by the layout audit
+        return
     game.window.blit(game.display, (0, 0))
     path = output / f"{name}-{size[0]}x{size[1]}.png"
     pg.image.save(game.display, path)
@@ -1222,80 +1224,87 @@ def _dialogs(game, output, size):
     _save(game, output, "dialog-details", size)
 
 
+RENDERERS = (
+    _main,
+    _play,
+    _local,
+    _lan,
+    _lan_join,
+    _lan_connecting,
+    _lan_host_waiting,
+    _lan_lobby,
+    _lan_error,
+    _lan_disconnected,
+    _settings,
+    _settings_resolution,
+    _decks,
+    _editor,
+    _training,
+    _training_counter_v2,
+    _training_matchup_setup,
+    _training_builder,
+    _training_advanced,
+    _training_review,
+    _training_runs,
+    _training_runs_filter,
+    _training_run_details,
+    _training_progress,
+    _training_paused,
+    _training_completion_handoff,
+    _training_partial_handoff,
+    _training_evolution_adopt,
+    _training_dashboard,
+    _training_matchup_duel,
+    _training_matchup_duel_bottom,
+    _training_performance,
+    _training_matchups,
+    _training_conclusions,
+    _training_player_learning,
+    _training_player_evaluation,
+    _training_player_conclusions,
+    _training_help_evolution,
+    _training_help_counter,
+    _training_counter_bottom,
+    _training_quit_warning,
+    _training_about_player,
+    _training_about_matchup,
+    _training_about_builder,
+    _training_about_pool_v2,
+    _training_about_recommendations,
+    _gameplay,
+    _hotseat_handoff,
+    _gameplay_tooltip,
+    _gameplay_play_or_pass,
+    _gameplay_ability_staged,
+    _gameplay_target_staged,
+    _battle_reveal,
+    _battle_impact,
+    _battle_card_defeated,
+    _battle_result,
+    _result,
+    _dialogs,
+)
+
+
+def reset_state(game: Game) -> None:
+    """Clear the transient state one screen could leave behind for the next."""
+    game.mouse_position = (0, 0)
+    game.interaction_message = ""
+    game.inspected_card_view = None
+    game.mouse_right_clicked = False
+
+
 def generate(output: Path, sizes=REVIEW_SIZES) -> list[Path]:
     output.mkdir(parents=True, exist_ok=True)
     for old_screenshot in output.glob("*.png"):
         old_screenshot.unlink()
     game = Game()
-    renderers = (
-        _main,
-        _play,
-        _local,
-        _lan,
-        _lan_join,
-        _lan_connecting,
-        _lan_host_waiting,
-        _lan_lobby,
-        _lan_error,
-        _lan_disconnected,
-        _settings,
-        _settings_resolution,
-        _decks,
-        _editor,
-        _training,
-        _training_counter_v2,
-        _training_matchup_setup,
-        _training_builder,
-        _training_advanced,
-        _training_review,
-        _training_runs,
-        _training_runs_filter,
-        _training_run_details,
-        _training_progress,
-        _training_paused,
-        _training_completion_handoff,
-        _training_partial_handoff,
-        _training_evolution_adopt,
-        _training_dashboard,
-        _training_matchup_duel,
-        _training_matchup_duel_bottom,
-        _training_performance,
-        _training_matchups,
-        _training_conclusions,
-        _training_player_learning,
-        _training_player_evaluation,
-        _training_player_conclusions,
-        _training_help_evolution,
-        _training_help_counter,
-        _training_counter_bottom,
-        _training_quit_warning,
-        _training_about_player,
-        _training_about_matchup,
-        _training_about_builder,
-        _training_about_pool_v2,
-        _training_about_recommendations,
-        _gameplay,
-        _hotseat_handoff,
-        _gameplay_tooltip,
-        _gameplay_play_or_pass,
-        _gameplay_ability_staged,
-        _gameplay_target_staged,
-        _battle_reveal,
-        _battle_impact,
-        _battle_card_defeated,
-        _battle_result,
-        _result,
-        _dialogs,
-    )
     try:
         for size in sizes:
             game.settings.fullscreen = False
             game.resize(*size)
-            for renderer in renderers:
-                game.mouse_position = (0, 0)
-                game.interaction_message = ""
-                game.inspected_card_view = None
-                game.mouse_right_clicked = False
+            for renderer in RENDERERS:
+                reset_state(game)
                 renderer(game, output, size)
     finally:
         pg.quit()

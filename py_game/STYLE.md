@@ -1,0 +1,46 @@
+# UI style guide
+
+One page. Every value below lives in code; change it there, not in a screen.
+
+## Type
+- Body text is Source Sans 3 Medium, headings are EB Garamond SemiBold (`heading=True`, drawn 12 % larger because of its small x-height). Both are bundled in `fonts/`.
+- Sizes come from `LayoutMetrics`: `font_small`, `font_normal`, `font_large`. A caption is `font_small` minus a few points and never below 9 px.
+- EB Garamond has no `✓`; do not put it in a heading.
+
+## Colour (`theme.Palette`)
+- Surfaces: `background` < `panel` < `panel_alt` (rows, buttons) < `hover`. Text: `text`, `muted`. `accent` is gold.
+- **Selection is a border, never a fill:** `selected` is a border colour. Hover is a lighter fill.
+- Red, blue and black belong to mana. Green and red also mean win and loss. Result screens use `info` (deck A, blue cards, informational panels), `rival` (deck B), `neutral` (draws) and `violet` (black cards).
+- A new colour is a new `Palette` field. Do not write RGB tuples in a screen.
+
+## Shape (`theme.py`)
+| Corners | Use | Borders | Use |
+| --- | --- | --- | --- |
+| `RADIUS_SM` 6 | chips, list rows | `BORDER_HAIRLINE` 1 | panels, rows |
+| `RADIUS` 8 | buttons, fields | `BORDER` 2 | buttons, fields, dialogs |
+| `RADIUS_LG` 12 | panels, dialogs | `BORDER_SELECTED` 3 | the selected item |
+| `RADIUS_TRACK` 3 | scrollbars, sliders, progress | | |
+
+Panels have one neutral border; only a warning panel gets a red edge.
+
+## Layout
+- Spacing is `LayoutMetrics.margin` and `.gap`; rows are `.target_height`. Use `columns()` and `vertical_rows()` to split an area.
+- **Never place a line with a hand-tuned offset** (`y + 18`, `y += font_normal`). Use `ui.stack.Stack`: each line moves the cursor down by its own measured height, and a row is never shorter than its text.
+- Settings-style screens are a list of `ui.form.FormRow`s (toggle, choice, slider, dropdown, field, stepper). A control shows its value; a button never carries one.
+- Everything text-heavy stops growing at `MAX_SCALE` (1.25). Artwork that should keep growing uses `window_scale`.
+- Safety nets, not a design tool: `Button.draw` shrinks a label that overflows, `draw_text_left` shrinks text to 65 % before truncating.
+
+## Copy
+- A screen says what it is for in at most one sentence. No text that repeats what a control already shows.
+- Caveats ("small sample", "scores are relative") are written once, in the `help_*` strings, and shown by the **How to read** overlay (`show_notes`), not on every screen.
+- Page names are plain nouns (Overview, Decks, Matchups, Cards, Notes). Every string exists in English and Czech in `language.py`.
+- Nothing is readable only on hover; charts are labelled so a screenshot can be printed.
+
+## Checking a change
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_review   # screenshots
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_audit --json before.json
+# ...change something...
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_audit --compare before.json
+```
+Look at the screenshots at 1280×720, 1912×1013 (maximised window), 2560×1440 and in Czech. The audit lists text that spills out of its box, overlaps other text, runs off screen or was truncated; read its `--compare` output as "what did I just break", and expect a few false positives (text under a dimmed dialog, content clipped by a scroll area).

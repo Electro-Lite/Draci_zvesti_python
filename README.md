@@ -149,13 +149,19 @@ application closes listener, peer socket, and worker threads.
 ### UI verification
 
 The deterministic headless review command renders all major screens, dialogs,
-LAN states, gameplay, and results at 800×600, 1024×768, 1280×720, and
-1920×1080. Output defaults to `/tmp/draci-ui-review` and is not committed:
+LAN states, gameplay, and results at 640×480 up to 1920×1080. Output defaults
+to `/tmp/draci-ui-review` and is not committed:
 
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
   python -m py_game.visual_review
 ```
+
+`python -m py_game.visual_audit` renders the same screens in English and Czech
+and lists text that spills out of its box, overlaps other text, runs off screen
+or is truncated; `--json before.json` saves a run and `--compare before.json`
+lists only what a change added. The conventions it checks are in
+[`py_game/STYLE.md`](py_game/STYLE.md).
 
 Run the automated suite, including loopback host/client integration tests, with:
 
