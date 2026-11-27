@@ -10,6 +10,7 @@ from neat_ai.config_profiles import PROFILE_LABELS, validate_overrides
 from py_game.ui.layout import RectSpec
 from py_game.ui.widgets import Button
 from py_game.ui.neat_advanced import FIELDS_PER_PAGE
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
 
 
 class AdvancedConfigScreen:
@@ -281,8 +282,8 @@ class AdvancedConfigScreen:
         if self.advanced_dialog == "save":
             self.game.draw_text("Save named configuration", self.game.layout.font_large, panel.center[0], panel.y + 38)
             input_rect = pg.Rect(panel.x + self.game.layout.gap, panel.y + 88, panel.width - self.game.layout.gap * 2, max(44, self.game.layout.target_height))
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, input_rect, border_radius=7)
-            pg.draw.rect(self.game.display, self.game.palette.accent, input_rect, 2, border_radius=7)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, input_rect, border_radius=RADIUS_SM)
+            pg.draw.rect(self.game.display, self.game.palette.accent, input_rect, BORDER, border_radius=RADIUS_SM)
             self.game.draw_text_left(self.advanced_name_input.value or "Configuration name", self.game.layout.font_normal, input_rect.x + 12, input_rect.centery, self.game.palette.text if self.advanced_name_input.value else self.game.palette.muted, input_rect.width - 24)
             if self.advanced_name_input.error:
                 self.game.draw_text_left(self.advanced_name_input.error, self.game.layout.font_small, input_rect.x, input_rect.bottom + 20, self.game.palette.danger, input_rect.width)
@@ -327,8 +328,8 @@ class AdvancedConfigScreen:
             selected = index == editor.selected
             editing = field.key == editor.editing_key
             box = pg.Rect(rect.x, rect.y, rect.width, rect.height)
-            pg.draw.rect(self.game.display, self.game.palette.hover if selected else self.game.palette.panel_alt, box, border_radius=6)
-            pg.draw.rect(self.game.display, self.game.palette.accent if selected else self.game.palette.border, box, 2 if selected else 1, border_radius=6)
+            pg.draw.rect(self.game.display, self.game.palette.hover if selected else self.game.palette.panel_alt, box, border_radius=RADIUS_SM)
+            pg.draw.rect(self.game.display, self.game.palette.accent if selected else self.game.palette.border, box, BORDER if selected else BORDER_HAIRLINE, border_radius=RADIUS_SM)
             label_width = max(170, rect.width * 54 // 100)
             self.game.draw_text_left(f"{field.section}  /  {field.option}", max(9, self.game.layout.font_small - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.muted if field.locked else self.game.palette.text, label_width - 16)
             value = editor.value(field.key) + (" |" if editing else "")

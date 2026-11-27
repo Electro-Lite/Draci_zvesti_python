@@ -26,6 +26,7 @@ from py_game.training_lifecycle import (
     progress_levels,
 )
 from py_game.menu.training_screens.shared import COUNTER_KIND_VALUES
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
 
 
 class DashboardScreen:
@@ -290,25 +291,25 @@ class DashboardScreen:
 
     def _draw_dashboard_panel(self, spec, *, accent=None):
         rect = pg.Rect(spec.x, spec.y, spec.width, spec.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=14)
+        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
         warning = self._is_warning(accent)
         pg.draw.rect(
             self.game.display,
             accent if warning else self.game.palette.border,
             rect,
-            2 if warning else 1,
-            border_radius=14,
+            BORDER if warning else BORDER_HAIRLINE,
+            border_radius=RADIUS_LG,
         )
         return rect
 
     def _draw_dashboard_bar(self, rect, ratio, color):
-        pg.draw.rect(self.game.display, self.game.palette.disabled, rect, border_radius=6)
+        pg.draw.rect(self.game.display, self.game.palette.disabled, rect, border_radius=RADIUS_SM)
         ratio = max(0.0, min(1.0, ratio))
         if ratio:
             fill = rect.copy()
             fill.width = max(2, round(rect.width * ratio))
-            pg.draw.rect(self.game.display, color, fill, border_radius=6)
-        pg.draw.rect(self.game.display, self.game.palette.border, rect, 1, border_radius=6)
+            pg.draw.rect(self.game.display, color, fill, border_radius=RADIUS_SM)
+        pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER_HAIRLINE, border_radius=RADIUS_SM)
 
     @staticmethod
     def _duration_label(seconds):
@@ -692,14 +693,14 @@ class DashboardScreen:
             y += metrics.font_small
             bar = pg.Rect(x, y, width, max(9, metrics.gap))
             if ratio is None:
-                pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=5)
+                pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
                 marker = max(12, bar.width // 5)
                 offset = (pg.time.get_ticks() // 12) % max(1, bar.width + marker) - marker
                 pg.draw.rect(
                     self.game.display,
                     self.game.palette.hover,
                     (bar.x + offset, bar.y, marker, bar.height),
-                    border_radius=5,
+                    border_radius=RADIUS_SM,
                 )
             else:
                 self._draw_dashboard_bar(bar, ratio, status_color)
@@ -909,8 +910,8 @@ class DashboardScreen:
             min(hero.width - metrics.gap * 2, 150),
             max(24, metrics.target_height // 2),
         )
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, status_rect, border_radius=12)
-        pg.draw.rect(self.game.display, status_color, status_rect, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, status_rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, status_color, status_rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(
             telemetry.status.upper(),
             max(11, metrics.font_small - 2),

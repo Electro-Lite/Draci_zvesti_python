@@ -9,6 +9,7 @@ import pygame as pg
 from py_game.training_service import TrainingKind, TrainingInsights
 from py_game.ui.training_setup import wilson_interval
 from py_game.menu.training_screens.shared import COUNTER_KIND_VALUES
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS, RADIUS_SM
 
 
 class DashboardPages:
@@ -211,7 +212,7 @@ class DashboardPages:
                 if width:
                     pg.draw.rect(self.game.display, color, (x, bar.y, width, bar.height))
                 x += width
-            pg.draw.rect(self.game.display, self.game.palette.border, bar, 1, border_radius=5)
+            pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
 
     def _draw_evaluation_page(self, layout, insights: TrainingInsights | None):
         content = layout["content"]
@@ -359,14 +360,14 @@ class DashboardPages:
                     outcomes.width - metrics.margin * 2,
                     max(12, metrics.target_height // 3),
                 )
-                pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=6)
+                pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
                 cursor = bar.x
                 for count, color in zip((row_wins, row_draws, row_losses), colors):
                     width = round(bar.width * count / row_total) if row_total else 0
                     if width:
                         pg.draw.rect(self.game.display, color, (cursor, bar.y, width, bar.height))
                     cursor += width
-                pg.draw.rect(self.game.display, self.game.palette.border, bar, 1, border_radius=6)
+                pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
         else:
             labels = (
                 ("Selected deck victories" if is_counter else "Deck A victories", wins, self.game.palette.success),
@@ -412,8 +413,8 @@ class DashboardPages:
 
     def _draw_matchup_card(self, rect, item, color, all_scores):
         metrics = self.game.layout
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=10)
-        pg.draw.rect(self.game.display, color, rect, 2, border_radius=10)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, color, rect, BORDER, border_radius=RADIUS)
         self.game.draw_text_left(
             f"{item.deck_1}  VS  {item.deck_2}",
             metrics.font_small,
@@ -456,7 +457,7 @@ class DashboardPages:
             rect.width - metrics.gap * 2,
             max(8, metrics.gap),
         )
-        pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=6)
+        pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
         center_x = bar.centerx
         max_abs = max((abs(score) for score in all_scores), default=1.0) or 1.0
         extent = round((bar.width // 2) * abs(item.score) / max_abs)
@@ -466,7 +467,7 @@ class DashboardPages:
             max(1, extent),
             bar.height,
         )
-        pg.draw.rect(self.game.display, color, fill, border_radius=4)
+        pg.draw.rect(self.game.display, color, fill, border_radius=RADIUS_SM)
         pg.draw.line(
             self.game.display,
             self.game.palette.text,
@@ -474,7 +475,7 @@ class DashboardPages:
             (center_x, bar.bottom + 2),
             1,
         )
-        pg.draw.rect(self.game.display, self.game.palette.border, bar, 1, border_radius=6)
+        pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
 
     def _draw_matchups_page(self, layout, insights: TrainingInsights | None):
         content = layout["content"]
@@ -555,8 +556,8 @@ class DashboardPages:
         for index, conclusion in enumerate(conclusions[:4]):
             y = top + index * row_height
             badge = pg.Rect(notes.x + metrics.margin, y, max(22, metrics.target_height // 2), max(22, metrics.target_height // 2))
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, badge, border_radius=8)
-            pg.draw.rect(self.game.display, self.game.palette.accent, badge, 2, border_radius=8)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, badge, border_radius=RADIUS)
+            pg.draw.rect(self.game.display, self.game.palette.accent, badge, BORDER, border_radius=RADIUS)
             self.game.draw_text(str(index + 1), metrics.font_small, badge.centerx, badge.centery, self.game.palette.accent)
             self._draw_wrapped_text(
                 conclusion,

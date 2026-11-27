@@ -14,6 +14,7 @@ from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
     from py_game.game import Game
+from py_game.theme import BORDER, BORDER_SELECTED, RADIUS, RADIUS_LG, RADIUS_SM
 
 
 @dataclass(frozen=True)
@@ -328,8 +329,8 @@ class DeckMenu(Menu):
 
     def _draw_search(self):
         rect = pg.Rect(self.search_rect.x, self.search_rect.y, self.search_rect.width, self.search_rect.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=8)
-        pg.draw.rect(self.game.display, self.game.palette.accent if self.search.focused else self.game.palette.border, rect, 2, border_radius=8)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, self.game.palette.accent if self.search.focused else self.game.palette.border, rect, BORDER, border_radius=RADIUS)
         self.game.draw_text_left(self.search.value or self.tr("decks_search"), self.game.layout.font_small, rect.x + self.game.layout.gap, rect.centery, self.game.palette.text if self.search.value else self.game.palette.muted, rect.width - self.game.layout.gap * 2)
 
     def _draw_rows(self):
@@ -351,8 +352,8 @@ class DeckMenu(Menu):
             rect = RectSpec(body.x, y, body.width, row_h - m.gap // 2)
             selected = entry.deck_id == self.selected_deck_id
             target = pg.Rect(rect.x, rect.y, rect.width, rect.height)
-            pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=8)
-            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.border, target, 2, border_radius=8)
+            pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=RADIUS)
+            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.border, target, BORDER, border_radius=RADIUS)
             compact = rect.width < 850
             name_w = max(110, rect.width // (3 if compact else 4))
             edit_w, overflow_w, total_w = (72 if compact else 96), 48, 45
@@ -401,8 +402,8 @@ class DeckMenu(Menu):
         x = min(anchor.right - width, self.game.DISPLAY_W - m.margin - width)
         y = min(anchor.bottom, self.game.DISPLAY_H - m.margin - height)
         panel = pg.Rect(x, y, width, height)
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, panel, border_radius=8)
-        pg.draw.rect(self.game.display, self.game.palette.border, panel, 2, border_radius=8)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, panel, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, self.game.palette.border, panel, BORDER, border_radius=RADIUS)
         font = pg.font.Font(self.game.font_name, m.font_small)
         for index, (key, label) in enumerate((("rename", self.tr("decks_rename")), ("duplicate", self.tr("decks_duplicate")), ("delete", self.tr("decks_delete")))):
             rect = RectSpec(x + 4, y + 4 + index * 42, width - 8, 38)
@@ -418,8 +419,8 @@ class DeckMenu(Menu):
         self.game.display.blit(shade, (0, 0))
         panel = self.game.layout.centered_panel(0.86, 0.84)
         panel_rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, panel_rect, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.border, panel_rect, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, panel_rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, panel_rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(self.composition.name, m.font_large, panel.center[0], panel.y + m.margin, heading=True)
         self.composition_close_rect = RectSpec(panel.right - m.margin - 100, panel.y + m.gap, 100, m.target_height)
         Button("close", self.tr("decks_close"), self.composition_close_rect).draw(self.game.display, pg.font.Font(self.game.font_name, m.font_small), self.game.palette)
@@ -439,7 +440,7 @@ class DeckMenu(Menu):
             rect = RectSpec(x, y, card_w, card_h)
             self.game.display.blit(self.game.assets.image(getattr(card, "image", None), (card_w, card_h)), (x, y))
             if card is self.focused_card:
-                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, card_w, card_h), 3, border_radius=5)
+                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, card_w, card_h), BORDER_SELECTED, border_radius=RADIUS_SM)
             self.game.draw_text(f"×{count}", m.font_small, x + card_w // 2, y + card_h + m.font_small // 2)
             self.composition_targets.append((card, rect))
 

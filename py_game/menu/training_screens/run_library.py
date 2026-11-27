@@ -23,6 +23,7 @@ from py_game.ui.training_runs import (
 )
 from py_game.ui.widgets import Button
 from py_game.training_lifecycle import PARTIAL_RESULT_STATUSES
+from py_game.theme import BORDER, RADIUS, RADIUS_LG
 
 
 class RunLibraryScreen:
@@ -479,13 +480,13 @@ class RunLibraryScreen:
         self.game.display.blit(shade, (0, 0))
         panel = self._prepare_filter_buttons()
         rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=14)
+        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
         pg.draw.rect(
             self.game.display,
             self.game.palette.accent,
             rect,
-            2,
-            border_radius=14,
+            BORDER,
+            border_radius=RADIUS_LG,
         )
         self.game.draw_text(
             "Filter training runs",
@@ -534,7 +535,7 @@ class RunLibraryScreen:
             self.game.display,
             self.game.palette.panel_alt,
             search,
-            border_radius=max(4, search.height // 8),
+            border_radius=RADIUS,
         )
         pg.draw.rect(
             self.game.display,
@@ -542,8 +543,8 @@ class RunLibraryScreen:
             if self.run_search.focused
             else self.game.palette.border,
             search,
-            2,
-            border_radius=max(4, search.height // 8),
+            BORDER,
+            border_radius=RADIUS,
         )
         search_text = self.run_search.value
         self.game.draw_text_left(

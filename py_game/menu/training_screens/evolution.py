@@ -24,6 +24,7 @@ from py_game.ui.evolution_dashboard import evolution_dashboard_layout
 from py_game.ui.widgets import Button, TextInput
 from py_game.runtime_paths import PROJECT_ROOT
 from py_game.training_lifecycle import ArenaDestination
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
 
 
 class EvolutionScreen:
@@ -394,8 +395,8 @@ class EvolutionScreen:
             self.game.draw_text_left("The generated training source stays unchanged.", metrics.font_small, x, y, self.game.palette.muted, width)
             y += metrics.font_normal * 2
             field = pg.Rect(x, y, width, metrics.target_height)
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, field, border_radius=7)
-            pg.draw.rect(self.game.display, self.game.palette.accent, field, 2, border_radius=7)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, field, border_radius=RADIUS_SM)
+            pg.draw.rect(self.game.display, self.game.palette.accent, field, BORDER, border_radius=RADIUS_SM)
             self.game.draw_text_left(self.adoption_input.value or "New deck name", metrics.font_normal, field.x + metrics.gap, field.centery, self.game.palette.text if self.adoption_input.value else self.game.palette.muted, field.width - metrics.gap * 2)
             y = field.bottom + metrics.gap * 2
             self.game.draw_text_left(f"Source: {source.source_label}", metrics.font_small, x, y, self.game.palette.text, width)
@@ -732,8 +733,8 @@ class EvolutionScreen:
             rect = RectSpec(view.x, view.y + index * row_height, view.width - 6, row_height - 4)
             self.evolution_deck_rects.append((deck.deck_id, rect))
             chosen = selected is not None and deck.deck_id == selected.deck_id
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=7)
-            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), 2 if chosen else 1, border_radius=7)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=RADIUS_SM)
+            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), BORDER if chosen else BORDER_HAIRLINE, border_radius=RADIUS_SM)
             self.game.draw_text_left(deck.name, max(10, metrics.font_small - 2), rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
             score = "unscored" if deck.relative_fitness is None else f"{deck.relative_fitness:+.1f} relative"
             self.game.draw_text_left(score, max(9, metrics.font_small - 3), rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
@@ -764,9 +765,9 @@ class EvolutionScreen:
             return
         for card in selected.cards:
             row = pg.Rect(x, y, width, max(24, metrics.font_small + 7))
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, row, border_radius=5)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, row, border_radius=RADIUS_SM)
             color = self._counter_card_color(card.color, self.game.palette)
-            pg.draw.rect(self.game.display, color, (row.x, row.y, 5, row.height), border_radius=4)
+            pg.draw.rect(self.game.display, color, (row.x, row.y, 5, row.height), border_radius=RADIUS_SM)
             self.game.draw_text_left(card.name, metrics.font_small, row.x + metrics.gap, row.centery, self.game.palette.text, row.width - 80)
             self.game.draw_text_left(f"×{card.copies}", metrics.font_small, row.right - 55, row.centery, color, 50)
             y += row.height + 4
@@ -807,7 +808,7 @@ class EvolutionScreen:
             self.game.draw_text_left("No scheduled pairing rows for this deck", metrics.font_small, x, y, self.game.palette.muted, width)
         for row in rows:
             rect = pg.Rect(x, y, width, max(38, metrics.target_height - 4))
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=6)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS_SM)
             self.game.draw_text_left(row.opponent_name, metrics.font_small, rect.x + metrics.gap, rect.centery, self.game.palette.text, rect.width * 65 // 100)
             color = self.game.palette.success if row.relative_score >= 0 else self.game.palette.danger
             self.game.draw_text_left(f"{row.relative_score:+.1f} relative fitness", metrics.font_small, rect.x + rect.width * 66 // 100, rect.centery, color, rect.width * 32 // 100)

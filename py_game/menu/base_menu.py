@@ -6,6 +6,7 @@ from py_game.ui.widgets import Button, TextInput
 
 if TYPE_CHECKING:
     from py_game.game import Game
+from py_game.theme import BORDER, HEADING_SIZE_SCALE, RADIUS, RADIUS_LG
 
 class Menu():
     def __init__(self, game: 'Game'):
@@ -91,7 +92,7 @@ class Menu():
         metrics = self.game.layout
         available = self.game.DISPLAY_W - metrics.margin * 2
         # Headings are drawn larger than body text, so reserve their real height.
-        title_height = round(metrics.font_large * self.game.HEADING_SIZE_SCALE)
+        title_height = round(metrics.font_large * HEADING_SIZE_SCALE)
         self.game.draw_text(
             title,
             metrics.font_large,
@@ -160,8 +161,8 @@ class Menu():
         self.draw_background()
         panel = self.game.layout.centered_panel(0.68, 0.38)
         panel_rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, panel_rect, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.border, panel_rect, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, panel_rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, panel_rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(
             title,
             self.game.layout.font_large,
@@ -175,8 +176,8 @@ class Menu():
             panel.width - self.game.layout.margin * 2,
             self.game.layout.target_height,
         )
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, field_rect, border_radius=8)
-        pg.draw.rect(self.game.display, self.game.palette.accent, field_rect, 2, border_radius=8)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, field_rect, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, self.game.palette.accent, field_rect, BORDER, border_radius=RADIUS)
         self.game.draw_text_left(
             ("•" * len(value) if masked else value) or " ",
             self.game.layout.font_normal,
@@ -266,8 +267,8 @@ class Menu():
         self.draw_background()
         panel = self.game.layout.centered_panel(0.72, 0.60)
         rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.border, rect, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(
             title,
             self.game.layout.font_large,
@@ -308,8 +309,8 @@ class Menu():
         self.draw_background()
         panel = self.game.layout.centered_panel(0.82, 0.80)
         rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.border, rect, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(
             title,
             self.game.layout.font_large,

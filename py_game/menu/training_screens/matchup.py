@@ -6,6 +6,7 @@ import pygame as pg
 
 from py_game.counter_presentation import COMPARISON_TARGET
 from py_game.ui.matchup_dashboard import matchup_dashboard_layout
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS, RADIUS_SM
 
 
 class MatchupScreen:
@@ -136,13 +137,13 @@ class MatchupScreen:
         width = panel.width - metrics.margin * 2
         height = max(68, metrics.target_height + metrics.gap * 2)
         rect = pg.Rect(x, y, width, height)
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=9)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
         pg.draw.rect(
             self.game.display,
             self.game.palette.accent if final else self.game.palette.border,
             rect,
-            2 if final else 1,
-            border_radius=9,
+            BORDER if final else BORDER_HAIRLINE,
+            border_radius=RADIUS,
         )
         self.game.draw_text_left(
             f"Gen {row.generation} · {row.games} games",
@@ -194,7 +195,7 @@ class MatchupScreen:
                     (cursor, bar.y, segment_width, bar.height),
                 )
             cursor += segment_width
-        pg.draw.rect(self.game.display, self.game.palette.border, bar, 1, border_radius=5)
+        pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
         return rect.bottom + metrics.gap
 
     def _draw_matchup_checkpoints_panel(self, spec, detail):

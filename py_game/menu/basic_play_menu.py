@@ -17,6 +17,7 @@ from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
     from py_game.game import Game
+from py_game.theme import BORDER, RADIUS_SM
 
 
 class PlayMenuState(Enum):
@@ -300,7 +301,7 @@ class BasicPlayMenu(Menu):
             panel = pg.Rect(panel_spec.x, panel_spec.y, panel_spec.width, panel_spec.height)
             self.draw_background()
             pg.draw.rect(self.game.display, self.game.palette.panel, panel)
-            pg.draw.rect(self.game.display, self.game.palette.border, panel, 2)
+            pg.draw.rect(self.game.display, self.game.palette.border, panel, BORDER)
             self.game.draw_text(
                 title,
                 self.TEXT_LARGE,
@@ -321,10 +322,10 @@ class BasicPlayMenu(Menu):
                     self.game.display,
                     self.game.palette.hover if hovered else self.game.palette.panel_alt,
                     rect,
-                    border_radius=6,
+                    border_radius=RADIUS_SM,
                 )
                 if absolute_index == selected:
-                    pg.draw.rect(self.game.display, self.game.palette.selected, rect, 2, border_radius=6)
+                    pg.draw.rect(self.game.display, self.game.palette.selected, rect, BORDER, border_radius=RADIUS_SM)
                 self.game.draw_text_left(
                     deck_name,
                     self.TEXT_NORMAL,

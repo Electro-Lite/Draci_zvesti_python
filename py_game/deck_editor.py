@@ -25,6 +25,7 @@ from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
     from py_game.game import Game
+from py_game.theme import BORDER, BORDER_SELECTED, RADIUS, RADIUS_LG, RADIUS_SM
 
 
 class ActivePane(Enum):
@@ -299,8 +300,8 @@ class DeckBuilderMenu(Menu):
             self.draw_background()
             panel = self.game.layout.centered_panel(0.72, 0.42)
             rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-            pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=12)
-            pg.draw.rect(self.game.display, self.game.palette.border, rect, 2, border_radius=12)
+            pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
+            pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER, border_radius=RADIUS_LG)
             self.game.draw_text(self.tr("editor_unsaved"), self.game.layout.font_large, panel.center[0], panel.y + self.game.layout.margin * 2, heading=True)
             self.draw_buttons(self._unsaved_buttons(selected))
             self.blit_screen()
@@ -496,8 +497,8 @@ class DeckBuilderMenu(Menu):
 
     def _draw_search(self):
         rect = pg.Rect(self.search_rect.x, self.search_rect.y, self.search_rect.width, self.search_rect.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=8)
-        pg.draw.rect(self.game.display, self.game.palette.accent if self.search.focused else self.game.palette.border, rect, 2, border_radius=8)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, self.game.palette.accent if self.search.focused else self.game.palette.border, rect, BORDER, border_radius=RADIUS)
         self.game.draw_text_left(self.search.value or self.tr("editor_search_cards"), self.game.layout.font_small, rect.x + self.game.layout.gap, rect.centery, self.game.palette.text if self.search.value else self.game.palette.muted, rect.width - self.game.layout.gap * 2)
 
     def _draw_catalog(self, area, narrow):
@@ -540,7 +541,7 @@ class DeckBuilderMenu(Menu):
             image_rect = RectSpec(x, y, art_w, art_h)
             self.game.display.blit(self.game.assets.image(getattr(card, "image", None), (art_w, art_h)), (x, y))
             if card_key(card) == self.selected_card_id:
-                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, art_w, art_h), 3, border_radius=5)
+                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, art_w, art_h), BORDER_SELECTED, border_radius=RADIUS_SM)
             self.catalog_targets.append(("image", card, image_rect, True))
             count = self._copy_count(card)
             control = RectSpec(x, y + art_h + 4, art_w, control_h)
@@ -562,8 +563,8 @@ class DeckBuilderMenu(Menu):
         panel = RectSpec(area.x, top, area.width, area.bottom - top)
         self.sidebar_rect = panel
         target = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=10)
-        pg.draw.rect(self.game.display, self.game.palette.border, target, 2, border_radius=10)
+        pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=RADIUS)
+        pg.draw.rect(self.game.display, self.game.palette.border, target, BORDER, border_radius=RADIUS)
         valid, reason = deck_validation(self.deck_cards)
         self.game.draw_text_left(self.tr("editor_your_deck"), m.font_normal, panel.x + m.gap, panel.y + m.target_height // 2, max_width=panel.width - 120)
         self.game.draw_text(f"{len(self.deck_cards)} / {MAX_DECK_SIZE}", m.font_normal, panel.right - 55, panel.y + m.target_height // 2, self.game.palette.accent)
@@ -603,8 +604,8 @@ class DeckBuilderMenu(Menu):
         m = self.game.layout
         panel = self.game.layout.centered_panel(0.62, 0.68)
         target = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.accent, target, 2, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.accent, target, BORDER, border_radius=RADIUS_LG)
         self.game.draw_text(self.tr("editor_deck_advisor"), m.font_large, panel.center[0], panel.y + m.margin, heading=True)
         label = self.tr("editor_off") if self.advisor_index == 0 else self.advisor_options[self.advisor_index].path.stem
         cycle = RectSpec(panel.x + m.margin, panel.y + m.margin * 2 + m.font_large, panel.width - m.margin * 2, m.target_height)

@@ -14,6 +14,7 @@ from py_game.training_service import TrainingRunSummary
 from py_game.ui.layout import RectSpec
 from py_game.ui.counter_dashboard import counter_dashboard_layout
 from py_game.ui.widgets import Button
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
 
 
 class CounterScreen:
@@ -279,14 +280,14 @@ class CounterScreen:
                     self.game.display,
                     self.game.palette.panel_alt,
                     row,
-                    border_radius=6,
+                    border_radius=RADIUS_SM,
                 )
                 color = self._counter_card_color(card.color, self.game.palette)
                 pg.draw.rect(
                     self.game.display,
                     color,
                     (row.x, row.y, max(5, metrics.gap // 2), row.height),
-                    border_radius=5,
+                    border_radius=RADIUS_SM,
                 )
                 self.game.draw_text_left(
                     card.name,
@@ -364,7 +365,7 @@ class CounterScreen:
                         self.game.palette.background,
                     )
             cursor += segment_width
-        pg.draw.rect(self.game.display, self.game.palette.border, bar, 1, border_radius=5)
+        pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
         external = [segment for segment in segments if not segment.inline_label]
         if external:
             labels = {
@@ -654,14 +655,14 @@ class CounterScreen:
                 self.game.display,
                 self.game.palette.panel_alt,
                 pg_rect,
-                border_radius=7,
+                border_radius=RADIUS_SM,
             )
             pg.draw.rect(
                 self.game.display,
                 self.game.palette.selected if selected_row else self.game.palette.border,
                 pg_rect,
-                2 if selected_row else 1,
-                border_radius=7,
+                BORDER if selected_row else BORDER_HAIRLINE,
+                border_radius=RADIUS_SM,
             )
             self.game.draw_text_left(
                 candidate.deck.name,

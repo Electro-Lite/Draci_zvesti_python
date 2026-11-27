@@ -6,6 +6,7 @@ import pygame as pg
 
 from py_game.ui.layout import RectSpec
 from py_game.ui.widgets import Button
+from py_game.theme import BORDER_HAIRLINE, RADIUS
 
 
 class GuideScreen:
@@ -85,8 +86,8 @@ class GuideScreen:
         )
         for (heading, description), row in zip(entries, rows):
             rect = pg.Rect(row.x, row.y, row.width, row.height)
-            pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=8)
-            pg.draw.rect(self.game.display, self.game.palette.border, rect, 1, border_radius=8)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
+            pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER_HAIRLINE, border_radius=RADIUS)
             heading_width = min(max(150, row.width // 4), 280)
             self.game.draw_text_left(
                 heading,

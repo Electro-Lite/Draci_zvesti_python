@@ -14,6 +14,7 @@ from py_game.ui.training_setup import presets_for, training_workload
 from py_game.ui.widgets import Button
 from py_game.ui.neat_advanced import AdvancedNeatEditor
 from py_game.menu.training_screens.shared import COUNTER_KINDS
+from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM
 
 
 class SetupScreen:
@@ -566,8 +567,8 @@ class SetupScreen:
     def _draw_cockpit_panel(self, rect, *, accent=None):
         # One neutral border for every panel; only a warning keeps a red edge.
         pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel, pg_rect, border_radius=12)
-        pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, 1, border_radius=12)
+        pg.draw.rect(self.game.display, self.game.palette.panel, pg_rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, BORDER_HAIRLINE, border_radius=RADIUS_LG)
         if self._is_warning(accent):
             pg.draw.rect(
                 self.game.display,
@@ -602,8 +603,8 @@ class SetupScreen:
         pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
         fill = self.game.palette.hover if focused else self.game.palette.panel_alt
         border = self.game.palette.danger if error else self.game.palette.accent if focused else self.game.palette.border
-        pg.draw.rect(self.game.display, fill, pg_rect, border_radius=7)
-        pg.draw.rect(self.game.display, border, pg_rect, 2, border_radius=7)
+        pg.draw.rect(self.game.display, fill, pg_rect, border_radius=RADIUS_SM)
+        pg.draw.rect(self.game.display, border, pg_rect, BORDER, border_radius=RADIUS_SM)
         self.game.draw_text_left(
             self._setup_field_label(key).upper(),
             max(10, self.game.layout.font_small - 4),
@@ -792,8 +793,8 @@ class SetupScreen:
         if rect is None or not self._setup_control_visible(rect):
             return
         pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg_rect, border_radius=7)
-        pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, 1, border_radius=7)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg_rect, border_radius=RADIUS_SM)
+        pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, BORDER_HAIRLINE, border_radius=RADIUS_SM)
         self.game.draw_text_left(label.upper(), max(10, self.game.layout.font_small - 4), rect.x, rect.y - 7, self.game.palette.muted, rect.width)
         self.game.draw_text_left(str(value), max(13, self.game.layout.font_normal - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.text, rect.width - 20)
 

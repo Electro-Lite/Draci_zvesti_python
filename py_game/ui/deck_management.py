@@ -8,6 +8,7 @@ import pygame as pg
 from cards.deck import Deck
 from cards.power import Power
 from core.config import MAX_DECK_SIZE, MIN_DECK_SIZE
+from py_game.theme import BORDER_SELECTED, RADIUS_SM
 
 
 def card_key(card) -> str:
@@ -149,4 +150,4 @@ class CardDetailOverlay:
         )
         image = game.assets.image(getattr(self.card, "image", None), rect.size)
         game.display.blit(image, rect)
-        pg.draw.rect(game.display, game.palette.selected, rect, 3, border_radius=6)
+        pg.draw.rect(game.display, game.palette.selected, rect, BORDER_SELECTED, border_radius=RADIUS_SM)

@@ -12,6 +12,7 @@ from py_game.menu.training_menu import TrainingMenu
 
 if TYPE_CHECKING:
     from py_game.game import Game
+from py_game.theme import BORDER, RADIUS_LG
 
 
 class MainMenu(Menu):
@@ -110,8 +111,8 @@ class MainMenu(Menu):
             self.draw_background()
             panel = self.game.layout.centered_panel(0.70, 0.62)
             rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
-            pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=12)
-            pg.draw.rect(self.game.display, self.game.palette.border, rect, 2, border_radius=12)
+            pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
+            pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER, border_radius=RADIUS_LG)
             lines = (
                 (self.tr("main_title"), self.game.layout.font_large, self.game.palette.accent),
                 (self.tr("credits_description"), self.game.layout.font_normal, self.game.palette.text),

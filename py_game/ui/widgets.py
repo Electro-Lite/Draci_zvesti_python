@@ -7,6 +7,7 @@ from typing import Callable
 import pygame as pg
 
 from .layout import RectSpec
+from py_game.theme import BORDER, BORDER_SELECTED, RADIUS
 
 
 @dataclass
@@ -35,8 +36,8 @@ class Button:
             fill = palette.panel_alt
             text_color = palette.text
         border = palette.danger if self.destructive else palette.selected if self.selected and self.enabled else palette.border
-        pg.draw.rect(surface, fill, rect, border_radius=max(4, rect.height // 8))
-        pg.draw.rect(surface, border, rect, 3 if self.selected and self.enabled else 2, border_radius=max(4, rect.height // 8))
+        pg.draw.rect(surface, fill, rect, border_radius=RADIUS)
+        pg.draw.rect(surface, border, rect, BORDER_SELECTED if self.selected and self.enabled else BORDER, border_radius=RADIUS)
         rendered = font.render(self.label, True, text_color)
         # Safety net: shrink a label that would spill out of its button. The
         # rendered surface includes empty line spacing, so judge height by the

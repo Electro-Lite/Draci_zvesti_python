@@ -8,7 +8,7 @@ import pygame as pg
 from py_game.game import Game
 from py_game.match_setup import ControllerKind, ControllerSpec
 from py_game.network.gameplay import serialize_card
-from py_game.theme import MANA_COLORS, PALETTE
+from py_game.theme import BACKGROUND_MANA_BASE_STRENGTH, MANA_COLORS, PALETTE
 from py_game.ui.layout import LayoutMetrics, RectSpec
 
 
@@ -63,7 +63,7 @@ class CardArtOverlayTests(unittest.TestCase):
         expected = self.game._mix_color(
             PALETTE.background,
             MANA_COLORS["BLUE"],
-            self.game.BACKGROUND_MANA_BASE_STRENGTH,
+            BACKGROUND_MANA_BASE_STRENGTH,
         )
         self.assertEqual(self.game.display.get_at((0, 0))[:3], expected)
 
