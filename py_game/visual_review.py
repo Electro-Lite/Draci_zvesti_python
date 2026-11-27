@@ -228,6 +228,15 @@ def _settings(game, output, size):
     _save(game, output, "settings", size)
 
 
+def _settings_resolution(game, output, size):
+    menu = OptionsMenu(game)
+    menu.refresh_layout()
+    options = menu._resolution_options()
+    highlighted = options.index((game.settings.width, game.settings.height))
+    menu._draw_resolution_dropdown(menu._resolution_buttons(options, highlighted))
+    _save(game, output, "settings-resolution", size)
+
+
 def _decks(game, output, size):
     menu = DeckMenu(game)
     menu.refresh_layout()
@@ -1241,6 +1250,7 @@ def generate(output: Path, sizes=REVIEW_SIZES) -> list[Path]:
         _lan_error,
         _lan_disconnected,
         _settings,
+        _settings_resolution,
         _decks,
         _editor,
         _training,

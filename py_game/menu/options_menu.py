@@ -2,16 +2,29 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import pygame as pg
+
 from py_game.menu.base_menu import Menu
 from py_game.settings import AppSettings
 from py_game.language import get_language, next_language_code
+from py_game.ui.layout import RectSpec
+from py_game.ui.widgets import Button
 
 if TYPE_CHECKING:
     from py_game.game import Game
 
 
 class OptionsMenu(Menu):
-    RESOLUTIONS = ((800, 600), (1024, 768), (1280, 720), (1600, 900), (1920, 1080))
+    RESOLUTIONS = (
+        (640, 480),
+        (800, 600),
+        (1024, 768),
+        (1280, 720),
+        (1600, 900),
+        (1920, 1080),
+        (2560, 1440),
+    )
+    RESOLUTION_ROW = 2
 
     def __init__(self, game: "Game"):
         super().__init__(game)
@@ -39,21 +52,88 @@ class OptionsMenu(Menu):
     def _step(value, direction, minimum, maximum, amount):
         return max(minimum, min(maximum, value + direction * amount))
 
-    def _edit(self, direction=1):
+    def _resolution_options(self):
+        current = (self.game.settings.width, self.game.settings.height)
+        # A maximized or hand-resized window rarely matches a preset, so its
+        # real size is listed first to keep it visible and selectable.
+        if current in self.RESOLUTIONS:
+            return list(self.RESOLUTIONS)
+        return [current, *self.RESOLUTIONS]
+
+    def _resolution_buttons(self, options, highlighted):
+        """Lay the dropdown out directly below the Resolution row."""
+        anchor = self._build_rows()[self.RESOLUTION_ROW].rect
+        metrics = self.game.layout
+        row_height = anchor.height
+        top = min(
+            anchor.bottom,
+            self.game.DISPLAY_H - metrics.margin - row_height * len(options),
+        )
+        mouse = self.game.mouse_position
+        buttons = []
+        for index, (width, height) in enumerate(options):
+            rect = RectSpec(anchor.x, top + index * row_height, anchor.width, row_height)
+            buttons.append(
+                Button(
+                    key=str(index),
+                    label=f"{width} × {height}",
+                    rect=rect,
+                    selected=index == highlighted,
+                    hovered=rect.contains(mouse),
+                )
+            )
+        return buttons
+
+    def _draw_resolution_dropdown(self, buttons):
+        self._draw_menu()
+        shade = pg.Surface((self.game.DISPLAY_W, self.game.DISPLAY_H), pg.SRCALPHA)
+        shade.fill((0, 0, 0, 120))
+        self.game.display.blit(shade, (0, 0))
+        self.draw_buttons(buttons)
+
+    def _choose_resolution(self):
+        """Show the resolution dropdown; return the chosen size or None if closed."""
+        options = self._resolution_options()
+        current = (self.game.settings.width, self.game.settings.height)
+        highlighted = options.index(current)
+        self.game.reset_keys()
+        while self.game.running:
+            self.begin_frame()
+            buttons = self._resolution_buttons(options, highlighted)
+            if self.game.BACK_KEY:
+                return None
+            if self.game.UP_KEY:
+                highlighted = (highlighted - 1) % len(options)
+            if self.game.DOWN_KEY:
+                highlighted = (highlighted + 1) % len(options)
+            if self.game.START_KEY:
+                return options[highlighted]
+            if self.game.mouse_clicked:
+                clicked = self.clicked_button(buttons)
+                return None if clicked is None else options[clicked]
+            self._draw_resolution_dropdown(buttons)
+            self.blit_screen()
+        return None
+
+    def _edit(self, direction=1, activate=False):
         settings = self.game.settings
         if self.selected == 0:
             settings.language = next_language_code(settings.language, direction)
             self.game.language = get_language(settings.language)
         elif self.selected == 1:
             settings.fullscreen = not settings.fullscreen
-        elif self.selected == 2:
-            try:
-                index = self.RESOLUTIONS.index((settings.width, settings.height))
-            except ValueError:
-                index = 2
-            settings.width, settings.height = self.RESOLUTIONS[
-                (index + direction) % len(self.RESOLUTIONS)
-            ]
+        elif self.selected == self.RESOLUTION_ROW:
+            if activate:
+                size = self._choose_resolution()
+                if size is None:
+                    return
+            else:
+                try:
+                    index = self.RESOLUTIONS.index((settings.width, settings.height))
+                except ValueError:
+                    index = self.RESOLUTIONS.index((AppSettings.width, AppSettings.height))
+                size = self.RESOLUTIONS[(index + direction) % len(self.RESOLUTIONS)]
+            settings.width, settings.height = size
         elif self.selected == 3:
             settings.master_volume = self._step(settings.master_volume, direction, 0, 100, 5)
         elif self.selected == 4:
@@ -108,32 +188,37 @@ class OptionsMenu(Menu):
         clicked = self.clicked_button()
         if clicked is not None:
             self.selected = clicked
-            self._edit(1)
+            self._edit(1, activate=True)
         elif self.game.START_KEY:
-            self._edit(1)
+            self._edit(1, activate=True)
+
+    def _build_rows(self):
+        return self.build_menu_buttons(
+            self._rows(),
+            self.selected,
+            top_ratio=0.18,
+            bottom_ratio=0.90,
+            width_ratio=0.64,
+        )
+
+    def _draw_menu(self):
+        self.draw_background()
+        self.draw_title(
+            self.tr("settings_title"),
+            self.tr("settings_subtitle"),
+        )
+        self.draw_buttons()
+        self.draw_message(self.message, self.message_color)
 
     def display_menu(self):
         self.run_display = True
         while self.run_display and self.game.running:
             self.begin_frame()
-            rows = self._rows()
-            self.build_menu_buttons(
-                rows,
-                self.selected,
-                top_ratio=0.18,
-                bottom_ratio=0.90,
-                width_ratio=0.64,
-            )
+            self._build_rows()
             self.check_input()
             if not self.run_display:
                 break
-            self.draw_background()
-            self.draw_title(
-                self.tr("settings_title"),
-                self.tr("settings_subtitle"),
-            )
-            self.draw_buttons()
-            self.draw_message(self.message, self.message_color)
+            self._draw_menu()
             self.blit_screen()
 
     def _text_dialog(self, title, initial, max_length, validator=None):
