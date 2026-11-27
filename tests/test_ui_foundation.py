@@ -45,6 +45,35 @@ class LayoutTests(unittest.TestCase):
         self.assertGreaterEqual(small.target_height, 42)
         self.assertGreater(large.font_normal, small.font_normal)
 
+    def test_text_metrics_stop_growing_past_the_pixel_tuned_range(self):
+        reference = LayoutMetrics.from_size(1600, 900)
+        for size in ((1920, 1080), (2560, 1440), (3840, 2160)):
+            with self.subTest(size=size):
+                self.assertEqual(LayoutMetrics.from_size(*size), LayoutMetrics(
+                    width=size[0],
+                    height=size[1],
+                    scale=reference.scale,
+                    margin=reference.margin,
+                    gap=reference.gap,
+                    font_small=reference.font_small,
+                    font_normal=reference.font_normal,
+                    font_large=reference.font_large,
+                    target_height=reference.target_height,
+                ))
+        self.assertLess(
+            LayoutMetrics.from_size(1280, 720).font_normal, reference.font_normal
+        )
+
+    def test_window_scale_keeps_growing_for_artwork(self):
+        scales = [
+            LayoutMetrics.from_size(*size).window_scale
+            for size in ((640, 480), (1280, 720), (1920, 1080), (2560, 1440))
+        ]
+        self.assertEqual(scales, sorted(scales))
+        self.assertAlmostEqual(scales[1], 1.0)
+        self.assertAlmostEqual(scales[3], LayoutMetrics.MAX_ART_SCALE)
+        self.assertGreater(scales[3], LayoutMetrics.from_size(2560, 1440).scale)
+
     def test_rows_fit_without_overlap(self):
         metrics = LayoutMetrics.from_size(1280, 720)
         area = RectSpec(100, 100, 500, 420)
@@ -336,6 +365,73 @@ class WidgetTests(unittest.TestCase):
         self.assertTrue(button.hit_test((20, 30)))
         button.enabled = False
         self.assertFalse(button.hit_test((20, 30)))
+
+    def test_button_label_never_draws_outside_its_rectangle(self):
+        pg.font.init()
+        font = pg.font.Font(None, 46)
+        rect = RectSpec(40, 30, 90, 40)
+        backdrop = (1, 2, 3)
+        for label in ("< Back", "A label that is far too wide for this button"):
+            with self.subTest(label=label):
+                surface = pg.Surface((200, 100))
+                surface.fill(backdrop)
+
+                Button("b", label, rect).draw(surface, font, PALETTE)
+
+                outside = [
+                    (x, y)
+                    for x in range(200)
+                    for y in range(100)
+                    if not rect.contains((x, y)) and tuple(surface.get_at((x, y)))[:3] != backdrop
+                ]
+                self.assertEqual(outside, [])
+
+    def test_left_text_shrinks_before_it_is_truncated(self):
+        from py_game.game import Game
+
+        pg.font.init()
+        rendered = []
+
+        class RecordingFont(pg.font.Font):
+            def render(self, text, *args, **kwargs):
+                rendered.append(text)
+                return super().render(text, *args, **kwargs)
+
+        fake = SimpleNamespace(
+            font_name=pg.font.get_default_font(),
+            display=pg.Surface((600, 60), pg.SRCALPHA),
+            WHITE=(255, 255, 255),
+        )
+        text = "Persists across all counters"
+        natural = pg.font.Font(fake.font_name, 30).size(text)[0]
+
+        def draw(max_width):
+            rendered.clear()
+            fake.display.fill((0, 0, 0, 0))
+            with patch("pygame.font.Font", RecordingFont):
+                Game.draw_text_left(fake, text, 30, 10, 30, max_width=max_width)
+            return fake.display.get_bounding_rect().right - 10
+
+        # Slightly too wide: shrinks and stays whole instead of ending in "...".
+        width = int(natural * 0.8)
+        self.assertLessEqual(draw(width), width)
+        self.assertEqual(rendered, [text])
+        # Far too wide: still never drawn past max_width, and truncated.
+        width = int(natural * 0.3)
+        self.assertLessEqual(draw(width), width)
+        self.assertTrue(rendered[0].endswith("..."))
+
+    def test_button_label_is_only_resized_when_it_overflows(self):
+        pg.font.init()
+        font = pg.font.Font(None, 20)
+        surface = pg.Surface((300, 60))
+
+        with patch("py_game.ui.widgets.pg.transform.smoothscale", wraps=pg.transform.smoothscale) as scaler:
+            Button("ok", "OK", RectSpec(0, 0, 100, 40)).draw(surface, font, PALETTE)
+            self.assertEqual(scaler.call_count, 0)
+
+            Button("long", "A label far too wide for the box", RectSpec(0, 0, 60, 40)).draw(surface, font, PALETTE)
+            self.assertEqual(scaler.call_count, 1)
 
     def test_drag_requires_threshold_and_valid_target(self):
         drag = DragController(threshold=8)

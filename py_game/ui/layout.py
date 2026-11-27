@@ -42,6 +42,13 @@ class LayoutMetrics:
 
     Geometry is calculated from a 1280x720 design surface, while font and
     target sizes are clamped so the UI remains usable in small windows.
+
+    Many screens (training, dashboards, decks) size their panels from font
+    heights and place text with fixed pixel offsets tuned for windows up to
+    about 1600x900. Growing fonts, margins or row heights past MAX_SCALE makes
+    text spill out of buttons and panels, so every text-heavy size stops
+    there. Card art and similar artwork should use ``window_scale`` instead,
+    which keeps following the window size.
     """
 
     width: int
@@ -58,13 +65,15 @@ class LayoutMetrics:
     DESIGN_HEIGHT = 720
     MIN_WIDTH = 640
     MIN_HEIGHT = 480
+    MAX_SCALE = 1.25
+    MAX_ART_SCALE = 2.0
 
     @classmethod
     def from_size(cls, width: int, height: int) -> "LayoutMetrics":
         width = max(cls.MIN_WIDTH, int(width))
         height = max(cls.MIN_HEIGHT, int(height))
         scale = min(width / cls.DESIGN_WIDTH, height / cls.DESIGN_HEIGHT)
-        scale = max(0.67, min(scale, 2.0))
+        scale = max(0.67, min(scale, cls.MAX_SCALE))
         return cls(
             width=width,
             height=height,
@@ -76,6 +85,12 @@ class LayoutMetrics:
             font_large=max(28, round(42 * scale)),
             target_height=max(42, round(52 * scale)),
         )
+
+    @property
+    def window_scale(self) -> float:
+        """Window size relative to the design surface, for artwork that keeps growing."""
+        raw = min(self.width / self.DESIGN_WIDTH, self.height / self.DESIGN_HEIGHT)
+        return max(0.67, min(raw, self.MAX_ART_SCALE))
 
     @property
     def content(self) -> RectSpec:

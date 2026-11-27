@@ -41,6 +41,19 @@ class Button:
         pg.draw.rect(surface, fill, rect, border_radius=max(4, rect.height // 8))
         pg.draw.rect(surface, border, rect, 2, border_radius=max(4, rect.height // 8))
         rendered = font.render(self.label, True, text_color)
+        # Safety net: shrink a label that would spill out of its button.
+        fit = min(
+            (rect.width - 6) / max(1, rendered.get_width()),
+            rect.height / max(1, rendered.get_height()),
+        )
+        if fit < 1:
+            rendered = pg.transform.smoothscale(
+                rendered,
+                (
+                    max(1, int(rendered.get_width() * fit)),
+                    max(1, int(rendered.get_height() * fit)),
+                ),
+            )
         surface.blit(rendered, rendered.get_rect(center=rect.center))
 
 

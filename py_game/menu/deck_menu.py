@@ -109,7 +109,9 @@ class DeckMenu(Menu):
 
     def _visible_row_count(self):
         _header, _controls, body = self._layout()
-        return max(1, body.height // max(62, self.game.layout.target_height + self.game.layout.gap))
+        # Deck previews are artwork, so row height follows the window rather than the
+        # text scale; otherwise the thumbnails shrink on large windows.
+        return max(1, body.height // max(62, round(66 * self.game.layout.window_scale)))
 
     def _clamp_scroll(self):
         if not hasattr(self.game, "layout"):

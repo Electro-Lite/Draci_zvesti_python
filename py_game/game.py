@@ -2207,6 +2207,12 @@ class Game():
         font = pygame.font.Font(self.font_name, int(size))
         value = str(text)
         if max_width is not None:
+            # Prefer slightly smaller text over cutting it; truncate only if
+            # it still does not fit at 65% of the requested size.
+            natural_width = font.size(value)[0]
+            if natural_width > max_width > 0:
+                fitted = max(int(size * 0.65), int(size * max_width / natural_width))
+                font = pygame.font.Font(self.font_name, max(1, fitted))
             while value and font.size(value)[0] > max_width:
                 value = value[:-1]
             if value != str(text) and len(value) > 3:

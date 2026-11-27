@@ -50,6 +50,10 @@ def counter_dashboard_layout(
     mode = "wide" if metrics.width >= 1050 else "compact"
     if mode == "wide":
         left, center, right = metrics.columns(viewport, (0.28, 0.44, 0.28))
+        # On tall windows let the candidate list use the spare height.
+        candidates_height = max(
+            candidates_height, viewport.height - result_height - metrics.gap
+        )
         center_height = result_height + metrics.gap + candidates_height
         content_height = max(subject_height, center_height, counter_height, viewport.height)
         max_scroll = max(0, content_height - viewport.height)

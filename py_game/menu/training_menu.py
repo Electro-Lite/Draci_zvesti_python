@@ -1438,7 +1438,8 @@ class TrainingMenu(Menu):
             label_size = self._fitted_text_size(label, max(9, self.game.layout.font_small - 5), row_width, minimum=6)
             value_size = self._fitted_text_size(shown_value, max(12, self.game.layout.font_normal - 3), row_width, minimum=7)
             self.game.draw_text_left(label, label_size, x, y, self.game.palette.muted, row_width)
-            self.game.draw_text_left(shown_value, value_size, x, y + 18, self.game.palette.text, row_width)
+            value_offset = max(18, label_size // 2 + value_size // 2 + 2)
+            self.game.draw_text_left(shown_value, value_size, x, y + value_offset, self.game.palette.text, row_width)
             y += row_gap
         ready = validation.valid and self.setup_edit_key is None
         status_text = (
@@ -4640,8 +4641,10 @@ class TrainingMenu(Menu):
         if allow_adopt and self._dashboard_results_are_completed():
             labels.append(("adopt", "Adopt selected deck"))
         gap = self.game.layout.gap
+        label_font = pg.font.Font(self.game.font_name, self.game.layout.font_normal)
+        widest_label = max(label_font.size(label)[0] for _key, label in labels)
         button_width = min(
-            260,
+            max(260, widest_label + gap * 3),
             (footer.width - gap * (len(labels) - 1)) // len(labels),
         )
         self.dashboard_buttons = []
