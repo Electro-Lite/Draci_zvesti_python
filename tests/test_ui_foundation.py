@@ -397,11 +397,10 @@ class WidgetTests(unittest.TestCase):
                 rendered.append(text)
                 return super().render(text, *args, **kwargs)
 
-        fake = SimpleNamespace(
-            font_name=pg.font.get_default_font(),
-            display=pg.Surface((600, 60), pg.SRCALPHA),
-            WHITE=(255, 255, 255),
-        )
+        fake = Game.__new__(Game)  # no window needed to measure text
+        fake.font_name = fake.heading_font_name = pg.font.get_default_font()
+        fake.display = pg.Surface((600, 60), pg.SRCALPHA)
+        fake.WHITE = (255, 255, 255)
         text = "Persists across all counters"
         natural = pg.font.Font(fake.font_name, 30).size(text)[0]
 
@@ -409,7 +408,7 @@ class WidgetTests(unittest.TestCase):
             rendered.clear()
             fake.display.fill((0, 0, 0, 0))
             with patch("pygame.font.Font", RecordingFont):
-                Game.draw_text_left(fake, text, 30, 10, 30, max_width=max_width)
+                fake.draw_text_left(text, 30, 10, 30, max_width=max_width)
             return fake.display.get_bounding_rect().right - 10
 
         # Slightly too wide: shrinks and stays whole instead of ending in "...".
@@ -420,6 +419,52 @@ class WidgetTests(unittest.TestCase):
         width = int(natural * 0.3)
         self.assertLessEqual(draw(width), width)
         self.assertTrue(rendered[0].endswith("..."))
+
+    def test_bundled_fonts_exist_and_cover_czech_and_ui_symbols(self):
+        from py_game.theme import BODY_FONT_FILE, HEADING_FONT_FILE, bundled_font
+
+        pg.font.init()
+        czech = "ěščřžýáíéúůďťňóĚŠČŘŽÝÁÍÉÚŮĎŤŇÓ"
+        symbols = "×·…•–—"
+        for filename, extra in ((BODY_FONT_FILE, "→▲▼✓■"), (HEADING_FONT_FILE, "")):
+            with self.subTest(font=filename):
+                path = bundled_font(filename)
+                self.assertIsNotNone(path)
+                font = pg.font.Font(path, 32)
+                missing_glyph = font.render("\ue000", False, (255, 255, 255))
+                for char in czech + symbols + extra:
+                    rendered = font.render(char, False, (255, 255, 255))
+                    self.assertNotEqual(
+                        pg.image.tobytes(rendered, "RGBA"),
+                        pg.image.tobytes(missing_glyph, "RGBA"),
+                        f"{filename} has no glyph for {char!r}",
+                    )
+
+    def test_missing_font_file_falls_back_to_none(self):
+        from py_game.theme import bundled_font
+
+        self.assertIsNone(bundled_font("does-not-exist.ttf"))
+
+    def test_headings_use_the_heading_font(self):
+        from py_game.game import Game
+
+        pg.font.init()
+        rendered = []
+
+        class RecordingFont(pg.font.Font):
+            def __init__(self, name, size):
+                rendered.append(name)
+                super().__init__(name, size)
+
+        game = Game.__new__(Game)
+        game.font_name = pg.font.get_default_font()
+        game.heading_font_name = "py_game/fonts/EBGaramond-SemiBold.ttf"
+        game.display = pg.Surface((300, 60))
+        game.WHITE = (255, 255, 255)
+        with patch("pygame.font.Font", RecordingFont):
+            game.draw_text("Title", 30, 150, 30, heading=True)
+            game.draw_text("Body", 30, 150, 30)
+        self.assertEqual(rendered, [game.heading_font_name, game.font_name])
 
     def test_button_label_is_only_resized_when_it_overflows(self):
         pg.font.init()

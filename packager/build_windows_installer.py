@@ -29,6 +29,7 @@ INNO_SCRIPT = PACKAGER_DIR / "DraciZvesti.iss"
 
 REQUIRED_PATHS = (
     PROJECT_ROOT / "py_game" / "resources",
+    PROJECT_ROOT / "py_game" / "fonts",
     PROJECT_ROOT / "cards" / "card_images",
     PROJECT_ROOT / "neat_ai" / "configs",
     PROJECT_ROOT / "data" / "cards.db",
@@ -119,6 +120,7 @@ def pyinstaller_command(dist_dir: Path, work_dir: Path, spec_dir: Path) -> list[
         command.extend(("--hidden-import", module_name))
 
     add_data(command, PROJECT_ROOT / "py_game" / "resources", "py_game/resources")
+    add_data(command, PROJECT_ROOT / "py_game" / "fonts", "py_game/fonts")
     add_data(command, PROJECT_ROOT / "cards" / "card_images", "cards/card_images")
     add_data(command, PROJECT_ROOT / "neat_ai" / "configs", "neat_ai/configs")
     add_data(command, PROJECT_ROOT / "data" / "cards.db", "data")

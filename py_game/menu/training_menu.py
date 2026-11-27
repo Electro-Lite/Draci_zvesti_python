@@ -1128,11 +1128,15 @@ class TrainingMenu(Menu):
         if self.game.START_KEY:
             self._activate_setup_control(self.setup_focus_key)
 
+    def _is_warning(self, accent):
+        return accent is not None and tuple(accent) == tuple(self.game.palette.danger)
+
     def _draw_cockpit_panel(self, rect, *, accent=None):
+        # One neutral border for every panel; only a warning keeps a red edge.
         pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
         pg.draw.rect(self.game.display, self.game.palette.panel, pg_rect, border_radius=12)
         pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, 1, border_radius=12)
-        if accent:
+        if self._is_warning(accent):
             pg.draw.rect(
                 self.game.display,
                 accent,
@@ -1256,13 +1260,14 @@ class TrainingMenu(Menu):
 
     def _draw_cockpit_header(self, layout):
         title = self.tr("training_title")
-        self.game.draw_text_left(
+        self.game.draw_text(
             title,
             self.game.layout.font_large,
-            layout.header.x,
+            layout.header.x + layout.header.width // 2,
             layout.header.y + layout.header.height // 2,
             self.game.palette.text,
-            layout.header.width,
+            heading=True,
+            max_width=layout.header.width,
         )
 
     def _draw_cockpit_rail(self, layout):
@@ -1275,6 +1280,7 @@ class TrainingMenu(Menu):
             rail.y + 20,
             self.game.palette.text,
             rail.width - self.game.layout.gap * 2,
+            heading=True,
         )
         self._draw_setup_button(
             "mission_counter",
@@ -1326,6 +1332,7 @@ class TrainingMenu(Menu):
             panel.y + 21,
             self.game.palette.text,
             panel.width - self.game.layout.gap * 2,
+            heading=True,
         )
         if self.kind == TrainingKind.DECK_BUILDER and layout.mode == "wide":
             self.game.draw_text_left(
@@ -1369,7 +1376,7 @@ class TrainingMenu(Menu):
             if self.kind == TrainingKind.MATCHUP_EVALUATION
             else self.tr("training_workload")
         )
-        self.game.draw_text_left(title, max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24)
+        self.game.draw_text_left(title, max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24, heading=True)
         workload = training_workload(validation.request) if validation.request else None
         if self.kind in COUNTER_KINDS:
             if layout.mode == "wide":
@@ -1426,7 +1433,7 @@ class TrainingMenu(Menu):
         panel = layout.panels["summary"]
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
         x = panel.x + self.game.layout.gap + 8
-        self.game.draw_text_left(self.tr("training_run_summary"), max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24)
+        self.game.draw_text_left(self.tr("training_run_summary"), max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24, heading=True)
         y = panel.y + 52
         row_gap = max(
             47 if layout.mode == "wide" else 40,
@@ -1524,7 +1531,7 @@ class TrainingMenu(Menu):
             if self.kind == TrainingKind.MATCHUP_EVALUATION
             else "Select deck"
         )
-        self.game.draw_text_left(title, self.game.layout.font_normal, panel.x + self.game.layout.gap, panel.y + 27, self.game.palette.text, panel.width - self.game.layout.gap * 2)
+        self.game.draw_text_left(title, self.game.layout.font_normal, panel.x + self.game.layout.gap, panel.y + 27, self.game.palette.text, panel.width - self.game.layout.gap * 2, heading=True)
         font = pg.font.Font(self.game.font_name, max(12, self.game.layout.font_small))
         banned = self._banned_card_ids()
         for index, _deck_id, deck_name, rect in rows:
@@ -1717,7 +1724,7 @@ class TrainingMenu(Menu):
                             self._start_insight_refresh(replacement)
             else:
                 self.message = f"Could not refresh runs: {result[1]}"
-                self.message_color = (235, 105, 105)
+                self.message_color = self.game.palette.danger
 
         now = pg.time.get_ticks()
         if not force and now - self.last_refresh < 2000:
@@ -1755,12 +1762,12 @@ class TrainingMenu(Menu):
     def _launch(self):
         if self._launch_thread is not None and self._launch_thread.is_alive():
             self.message = "Training launch is already in progress"
-            self.message_color = (235, 190, 90)
+            self.message_color = self.game.palette.accent
             return
         validation = self.cockpit.validate()
         if validation.request is None:
             self.message = next(iter(validation.errors.values()), "Fix the highlighted settings")
-            self.message_color = (235, 105, 105)
+            self.message_color = self.game.palette.danger
             return
         try:
             self.setup_review_request = replace(
@@ -1815,12 +1822,12 @@ class TrainingMenu(Menu):
         if status == "error":
             self.setup_review_open = False
             self.message = value
-            self.message_color = (235, 105, 105)
+            self.message_color = self.game.palette.danger
             return
         self.setup_review_open = False
         self.setup_review_request = None
         self.message = f"Started {value.job_id}"
-        self.message_color = (105, 210, 150)
+        self.message_color = self.game.palette.success
         self._activate_run(value, watched_live=True)
         self._refresh_runs(force=True)
 
@@ -3683,7 +3690,7 @@ class TrainingMenu(Menu):
         self.adoption_buttons = []
         if self.adoption_receipt is not None:
             receipt = self.adoption_receipt
-            self.game.draw_text_left("DECK ADDED TO MY DECKS", metrics.font_large, x, y, self.game.palette.text, width)
+            self.game.draw_text_left("DECK ADDED TO MY DECKS", metrics.font_large, x, y, self.game.palette.text, width, heading=True)
             y += metrics.font_large + metrics.gap
             self.game.draw_text_left(receipt.name, metrics.font_normal, x, y, self.game.palette.success, width)
             y += metrics.font_normal * 2
@@ -3704,7 +3711,7 @@ class TrainingMenu(Menu):
             labels = (("back_results", "Back to results"), ("open_editor", "Open in deck editor"))
         else:
             source = self.adoption_source
-            self.game.draw_text_left("SAVE A COPY TO MY DECKS", metrics.font_large, x, y, self.game.palette.text, width)
+            self.game.draw_text_left("SAVE A COPY TO MY DECKS", metrics.font_large, x, y, self.game.palette.text, width, heading=True)
             y += metrics.font_large + metrics.gap
             self.game.draw_text_left("The generated training source stays unchanged.", metrics.font_small, x, y, self.game.palette.muted, width)
             y += metrics.font_normal * 2
@@ -3816,11 +3823,12 @@ class TrainingMenu(Menu):
     def _draw_dashboard_panel(self, spec, *, accent=None):
         rect = pg.Rect(spec.x, spec.y, spec.width, spec.height)
         pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=14)
+        warning = self._is_warning(accent)
         pg.draw.rect(
             self.game.display,
-            accent or self.game.palette.border,
+            accent if warning else self.game.palette.border,
             rect,
-            2,
+            2 if warning else 1,
             border_radius=14,
         )
         return rect
@@ -3975,6 +3983,7 @@ class TrainingMenu(Menu):
             chart_panel.y + metrics.margin,
             self.game.palette.text,
             chart_panel.width - metrics.margin * 2,
+            heading=True,
         )
         chart = pg.Rect(
             chart_panel.x + metrics.margin + max(32, metrics.font_small * 2),
@@ -4079,6 +4088,7 @@ class TrainingMenu(Menu):
             facts_panel.y + metrics.margin,
             self.game.palette.text,
             facts_panel.width - metrics.margin * 2,
+            heading=True,
         )
         final = rows[-1] if rows else None
         evaluation_total = sum(insights.evaluation)
@@ -4171,6 +4181,7 @@ class TrainingMenu(Menu):
             hero.y + metrics.margin,
             self.game.palette.accent,
             hero.width - metrics.margin * 2,
+            heading=True,
         )
         self.game.draw_text_left(
             (
@@ -4433,6 +4444,7 @@ class TrainingMenu(Menu):
                 panel.y + metrics.margin,
                 color,
                 panel.width - metrics.margin * 2,
+                heading=True,
             )
             self.game.draw_text_left(
                 "Deck 1 perspective · at most 7 shared card copies",
@@ -4480,6 +4492,7 @@ class TrainingMenu(Menu):
             notes.y + metrics.margin,
             self.game.palette.accent,
             notes.width - metrics.margin * 2,
+            heading=True,
         )
         conclusions = insights.conclusions or ("More completed data is needed for conclusions.",)
         top = notes.y + metrics.margin + metrics.font_normal + metrics.gap
@@ -4514,6 +4527,7 @@ class TrainingMenu(Menu):
             cards.y + metrics.margin,
             self.game.palette.text,
             cards.width - metrics.margin * 2,
+            heading=True,
         )
         self.game.draw_text_left(
             (
@@ -4623,7 +4637,7 @@ class TrainingMenu(Menu):
 
     @staticmethod
     def _matchup_side_colors():
-        return (105, 172, 225), (226, 100, 103), (168, 181, 196)
+        return (105, 172, 225), (226, 100, 103), (176, 164, 146)
 
     @staticmethod
     def _counter_card_color(color, palette):
@@ -4705,6 +4719,7 @@ class TrainingMenu(Menu):
             y,
             self.game.palette.text,
             width,
+            heading=True,
         )
         y += metrics.font_normal
         self.game.draw_text_left(
@@ -4815,7 +4830,7 @@ class TrainingMenu(Menu):
         segments = counter_bar_segments(candidate)
         colors = {
             "counter": self.game.palette.success,
-            "draw": (168, 181, 196),
+            "draw": (176, 164, 146),
             "subject": self.game.palette.danger,
         }
         bar = pg.Rect(x, y, width, max(22, metrics.target_height // 2))
@@ -4873,6 +4888,7 @@ class TrainingMenu(Menu):
             y,
             self.game.palette.text,
             width,
+            heading=True,
         )
         y += metrics.font_normal
         self.game.draw_text_left(
@@ -4984,7 +5000,8 @@ class TrainingMenu(Menu):
         y += metrics.gap * 2
         workload = detail.workload if detail is not None else None
         self.game.draw_text_left(
-            "RUN DEPTH", metrics.font_normal, x, y, self.game.palette.text, width
+            "RUN DEPTH", metrics.font_normal, x, y, self.game.palette.text, width,
+            heading=True,
         )
         y += metrics.font_normal + metrics.gap
         if workload is None:
@@ -5069,6 +5086,7 @@ class TrainingMenu(Menu):
             y,
             self.game.palette.text,
             width,
+            heading=True,
         )
         y += metrics.font_normal
         self.game.draw_text_left(
@@ -5123,13 +5141,13 @@ class TrainingMenu(Menu):
             pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
             pg.draw.rect(
                 self.game.display,
-                self.game.palette.selected if selected_row else self.game.palette.panel_alt,
+                self.game.palette.panel_alt,
                 pg_rect,
                 border_radius=7,
             )
             pg.draw.rect(
                 self.game.display,
-                self.game.palette.accent if selected_row else self.game.palette.border,
+                self.game.palette.selected if selected_row else self.game.palette.border,
                 pg_rect,
                 2 if selected_row else 1,
                 border_radius=7,
@@ -5354,6 +5372,7 @@ class TrainingMenu(Menu):
             y,
             self.game.palette.text,
             width,
+            heading=True,
         )
         y += metrics.font_normal
         self.game.draw_text_left(
@@ -5466,6 +5485,7 @@ class TrainingMenu(Menu):
             y,
             self.game.palette.text,
             width,
+            heading=True,
         )
         y += metrics.font_normal
         self.game.draw_text_left(
@@ -5522,7 +5542,8 @@ class TrainingMenu(Menu):
         y = panel.y + metrics.margin
         color_a, color_b, draw_color = self._matchup_side_colors()
         self.game.draw_text_left(
-            "FINAL READING", metrics.font_normal, x, y, self.game.palette.text, width
+            "FINAL READING", metrics.font_normal, x, y, self.game.palette.text, width,
+            heading=True,
         )
         y += metrics.font_normal + metrics.gap
         final = detail.final_checkpoint
@@ -5600,7 +5621,8 @@ class TrainingMenu(Menu):
         y += metrics.gap * 2
         workload = detail.workload
         self.game.draw_text_left(
-            "RUN DEPTH", metrics.font_normal, x, y, self.game.palette.text, width
+            "RUN DEPTH", metrics.font_normal, x, y, self.game.palette.text, width,
+            heading=True,
         )
         y += metrics.font_normal + metrics.gap
         planned_checks = len(workload.planned_checkpoint_generations)
@@ -6256,6 +6278,7 @@ class TrainingMenu(Menu):
                 issue_panel.y + metrics.margin,
                 self.game.palette.danger,
                 issue_panel.width - metrics.margin * 2,
+                heading=True,
             )
             issue_y = issue_panel.y + metrics.margin + metrics.font_normal * 2
             for issue in detail.issues[:3]:
@@ -6272,7 +6295,7 @@ class TrainingMenu(Menu):
 
     def _draw_evolution_fitness_chart(self, panel, detail):
         metrics = self.game.layout
-        self.game.draw_text_left("RELATIVE FITNESS ENVELOPE", metrics.font_normal, panel.x + metrics.margin, panel.y + metrics.margin, self.game.palette.text, panel.width - metrics.margin * 2)
+        self.game.draw_text_left("RELATIVE FITNESS ENVELOPE", metrics.font_normal, panel.x + metrics.margin, panel.y + metrics.margin, self.game.palette.text, panel.width - metrics.margin * 2, heading=True)
         self.game.draw_text_left("Generation-local score range · not absolute deck quality", max(9, metrics.font_small - 2), panel.x + metrics.margin, panel.y + metrics.margin + metrics.font_normal, self.game.palette.muted, panel.width - metrics.margin * 2)
         chart = pg.Rect(panel.x + metrics.margin, panel.y + metrics.margin + metrics.font_normal * 3, panel.width - metrics.margin * 2, panel.height - metrics.margin * 2 - metrics.font_normal * 3)
         rows = detail.generations
@@ -6318,7 +6341,7 @@ class TrainingMenu(Menu):
         x = panel.x + metrics.margin
         width = panel.width - metrics.margin * 2
         y = panel.y + metrics.margin
-        self.game.draw_text_left("GENERATED DECKS", metrics.font_normal, x, y, self.game.palette.text, width)
+        self.game.draw_text_left("GENERATED DECKS", metrics.font_normal, x, y, self.game.palette.text, width, heading=True)
         y += metrics.font_normal
         filter_name = "all generations" if self.evolution_generation_filter is None else f"generation {self.evolution_generation_filter}"
         self.game.draw_text_left(f"{len(decks)} stored · {filter_name} · F changes filter", max(9, metrics.font_small - 2), x, y, self.game.palette.muted, width)
@@ -6337,8 +6360,8 @@ class TrainingMenu(Menu):
             rect = RectSpec(view.x, view.y + index * row_height, view.width - 6, row_height - 4)
             self.evolution_deck_rects.append((deck.deck_id, rect))
             chosen = selected is not None and deck.deck_id == selected.deck_id
-            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=7)
-            pg.draw.rect(self.game.display, self.game.palette.accent if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), 2 if chosen else 1, border_radius=7)
+            pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=7)
+            pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), 2 if chosen else 1, border_radius=7)
             self.game.draw_text_left(deck.name, max(10, metrics.font_small - 2), rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
             score = "unscored" if deck.relative_fitness is None else f"{deck.relative_fitness:+.1f} relative"
             self.game.draw_text_left(score, max(9, metrics.font_small - 3), rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
@@ -6349,7 +6372,7 @@ class TrainingMenu(Menu):
         x = panel.x + metrics.margin
         width = panel.width - metrics.margin * 2
         y = panel.y + metrics.margin
-        self.game.draw_text_left("SELECTED DECK COMPOSITION", metrics.font_normal, x, y, self.game.palette.text, width)
+        self.game.draw_text_left("SELECTED DECK COMPOSITION", metrics.font_normal, x, y, self.game.palette.text, width, heading=True)
         y += metrics.font_normal
         if selected is None:
             self.game.draw_text_left("No generated deck selected", metrics.font_small, x, y + metrics.gap, self.game.palette.muted, width)
@@ -6400,7 +6423,7 @@ class TrainingMenu(Menu):
         x = panel.x + metrics.margin
         width = panel.width - metrics.margin * 2
         y = panel.y + metrics.margin
-        self.game.draw_text_left("LOCAL MATCHUPS", metrics.font_normal, x, y, self.game.palette.text, width)
+        self.game.draw_text_left("LOCAL MATCHUPS", metrics.font_normal, x, y, self.game.palette.text, width, heading=True)
         y += metrics.font_normal
         self.game.draw_text_left(
             f"Selected: {selected.name if selected else 'none'} · scores are deck-relative fitness, never win rates",
@@ -6458,7 +6481,7 @@ class TrainingMenu(Menu):
     def _draw_evolution_research(self, content, detail):
         metrics = self.game.layout
         intro = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, 150), accent=self.game.palette.accent)
-        self.game.draw_text_left("THE HONEST SPLIT", metrics.font_normal, intro.x + metrics.margin, intro.y + metrics.margin, self.game.palette.text, intro.width - metrics.margin * 2)
+        self.game.draw_text_left("THE HONEST SPLIT", metrics.font_normal, intro.x + metrics.margin, intro.y + metrics.margin, self.game.palette.text, intro.width - metrics.margin * 2, heading=True)
         self._draw_wrapped_text("The Arena keeps bounded, run-scoped evidence live. Controller-level, multi-seed, uncertainty, and causal analyses belong in cached notebooks or raw SQL.", metrics.font_small, intro.x + metrics.margin, intro.y + metrics.margin + metrics.font_normal * 2, intro.width - metrics.margin * 2, max_lines=4, color=self.game.palette.muted)
         y = intro.bottom + metrics.gap
         columns = metrics.columns(RectSpec(content.x, y, content.width, 360), (0.34, 0.33, 0.33)) if content.width >= 850 else (
@@ -6475,7 +6498,7 @@ class TrainingMenu(Menu):
             panel = self._draw_dashboard_panel(spec, accent=color)
             x = panel.x + metrics.margin
             yy = panel.y + metrics.margin
-            self.game.draw_text_left(title, metrics.font_small, x, yy, color, panel.width - metrics.margin * 2)
+            self.game.draw_text_left(title, metrics.font_small, x, yy, color, panel.width - metrics.margin * 2, heading=True)
             yy += metrics.font_normal * 2
             for row in rows:
                 self.game.draw_text_left(f"■  {row}", max(9, metrics.font_small - 2), x, yy, self.game.palette.text, panel.width - metrics.margin * 2)
@@ -6730,6 +6753,7 @@ class TrainingMenu(Menu):
             trail.y + metrics.margin,
             self.game.palette.text,
             trail.width - metrics.margin * 2,
+            heading=True,
         )
         score_label = (
             f"Best recorded fitness {telemetry.best_score:.1f}"
@@ -6812,6 +6836,7 @@ class TrainingMenu(Menu):
             columns[0].y + metrics.font_small // 2,
             self.game.palette.muted,
             columns[0].width - metrics.gap,
+            heading=True,
         )
         gate_y = columns[0].centery
         gate_gap = max(2, metrics.gap // 3)
@@ -6833,6 +6858,7 @@ class TrainingMenu(Menu):
             columns[1].y + metrics.font_small // 2,
             self.game.palette.muted,
             columns[1].width - metrics.gap * 2,
+            heading=True,
         )
         round_ratio = (
             telemetry.round_completed / telemetry.round_total
@@ -6868,6 +6894,7 @@ class TrainingMenu(Menu):
             columns[2].y + metrics.font_small // 2,
             self.game.palette.muted,
             columns[2].width - metrics.gap * 2,
+            heading=True,
         )
         shown_workers = min(8, telemetry.workers)
         crew_y = columns[2].centery + metrics.gap // 2

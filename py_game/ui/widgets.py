@@ -28,23 +28,22 @@ class Button:
         if not self.enabled:
             fill = palette.disabled
             text_color = palette.muted
-        elif self.selected:
-            fill = palette.selected
-            text_color = palette.text
         elif self.hovered:
             fill = palette.hover
             text_color = palette.text
         else:
             fill = palette.panel_alt
             text_color = palette.text
-        border = palette.danger if self.destructive else palette.border
+        border = palette.danger if self.destructive else palette.selected if self.selected and self.enabled else palette.border
         pg.draw.rect(surface, fill, rect, border_radius=max(4, rect.height // 8))
-        pg.draw.rect(surface, border, rect, 2, border_radius=max(4, rect.height // 8))
+        pg.draw.rect(surface, border, rect, 3 if self.selected and self.enabled else 2, border_radius=max(4, rect.height // 8))
         rendered = font.render(self.label, True, text_color)
-        # Safety net: shrink a label that would spill out of its button.
+        # Safety net: shrink a label that would spill out of its button. The
+        # rendered surface includes empty line spacing, so judge height by the
+        # roughly 80% of it that glyphs actually cover.
         fit = min(
             (rect.width - 6) / max(1, rendered.get_width()),
-            rect.height / max(1, rendered.get_height()),
+            rect.height / max(1, rendered.get_height() * 0.8),
         )
         if fit < 1:
             rendered = pg.transform.smoothscale(

@@ -89,19 +89,25 @@ class Menu():
 
     def draw_title(self, title: str, subtitle: str | None = None):
         metrics = self.game.layout
+        available = self.game.DISPLAY_W - metrics.margin * 2
+        # Headings are drawn larger than body text, so reserve their real height.
+        title_height = round(metrics.font_large * self.game.HEADING_SIZE_SCALE)
         self.game.draw_text(
             title,
             metrics.font_large,
             self.mid_w,
-            metrics.margin + metrics.font_large // 2,
+            metrics.margin + title_height // 2,
+            heading=True,
+            max_width=available,
         )
         if subtitle:
             self.game.draw_text(
                 subtitle,
                 metrics.font_small,
                 self.mid_w,
-                metrics.margin + metrics.font_large + metrics.gap,
+                metrics.margin + title_height + metrics.gap,
                 self.game.palette.muted,
+                max_width=available,
             )
 
     def draw_buttons(self, buttons: list[Button] | None = None):
@@ -161,6 +167,7 @@ class Menu():
             self.game.layout.font_large,
             panel.center[0],
             panel.y + panel.height // 4,
+            heading=True,
         )
         field_rect = pg.Rect(
             panel.x + self.game.layout.margin,
@@ -266,6 +273,7 @@ class Menu():
             self.game.layout.font_large,
             panel.center[0],
             panel.y + self.game.layout.margin + self.game.layout.font_large // 2,
+            heading=True,
         )
         line_top = panel.y + self.game.layout.margin + self.game.layout.font_large * 2
         line_bottom = panel.bottom - self.game.layout.margin * 2 - self.game.layout.target_height
@@ -307,6 +315,7 @@ class Menu():
             self.game.layout.font_large,
             panel.center[0],
             panel.y + self.game.layout.margin,
+            heading=True,
         )
         usable = panel.height - self.game.layout.margin * 3 - self.game.layout.font_large
         row_height = max(24, usable // max(1, min(12, len(lines))))

@@ -10,7 +10,13 @@ from py_game.audio import AudioFeedback
 from py_game.battle_presentation import local_battle_display_strategy
 from py_game.settings import SettingsStore
 from py_game.language import get_language
-from py_game.theme import MANA_COLORS, PALETTE
+from py_game.theme import (
+    BODY_FONT_FILE,
+    HEADING_FONT_FILE,
+    MANA_COLORS,
+    PALETTE,
+    bundled_font,
+)
 from py_game.training_service import TrainingService
 from py_game.ui.layout import LayoutMetrics, RectSpec
 from py_game.ui.widgets import DragController
@@ -46,6 +52,8 @@ class Game():
     BATTLE_FRAME_SECONDS = 0.65 * 3
     BACKGROUND_OVERLAY_OPACITY = 255
     BACKGROUND_MANA_BASE_STRENGTH = 0.18
+    # Garamond has a small x-height, so headings are drawn a little larger.
+    HEADING_SIZE_SCALE = 1.12
     MENU_BACKGROUND_PATH = (
         Path(__file__).resolve().parent
         / "resources"
@@ -128,7 +136,8 @@ class Game():
         )
         self.display = pygame.Surface((self.DISPLAY_W, self.DISPLAY_H))
         pygame.display.set_caption("Draci zvesti")
-        self.font_name      = pygame.font.get_default_font()
+        self.font_name      = bundled_font(BODY_FONT_FILE) or pygame.font.get_default_font()
+        self.heading_font_name = bundled_font(HEADING_FONT_FILE) or self.font_name
         self.clock = pygame.time.Clock()
         self.logic_error = None
         self.game_result = None
@@ -303,6 +312,8 @@ class Game():
             )
             if mana_color
             else self.assets.cover(background_path, size)
+            if match
+            else self.assets.tinted_cover(background_path, size, self.palette.ornament)
         )
         overlay.set_alpha(self.BACKGROUND_OVERLAY_OPACITY)
         self.display.blit(overlay, (0, 0))
@@ -519,7 +530,7 @@ class Game():
         return None, None
 
     def _draw_card_view(self, card_view, rect, *, selected=False, legal=False, hidden=False, active_mana=None):
-        border = self.palette.accent if selected else self.palette.success if legal else self.palette.border
+        border = self.palette.selected if selected else self.palette.success if legal else self.palette.border
         pygame.draw.rect(self.display, self.palette.panel_alt, rect, border_radius=6)
         pygame.draw.rect(self.display, border, rect, 3 if (selected or legal) else 1, border_radius=6)
         if hidden:
@@ -1047,15 +1058,11 @@ class Game():
                 )
                 pygame.draw.rect(
                     self.display,
-                    self.palette.selected
-                    if selected_action
-                    else self.palette.hover
-                    if hovered
-                    else self.palette.panel_alt,
+                    self.palette.hover if hovered else self.palette.panel_alt,
                     rect,
                     border_radius=8,
                 )
-                pygame.draw.rect(self.display, self.palette.border, rect, 2, border_radius=8)
+                pygame.draw.rect(self.display, self.palette.selected if selected_action else self.palette.border, rect, 3 if selected_action else 2, border_radius=8)
                 self.draw_text(label, metrics.font_small, rect.centerx, rect.centery)
                 x += button_w + metrics.gap
         else:
@@ -1097,7 +1104,7 @@ class Game():
             self.display.blit(overlay, (0, 0))
             winner = state.get("winner")
             title = self.tr("result_victory") if winner == "local" else self.tr("result_defeat") if winner == "opponent" else self.tr("result_draw")
-            self.draw_text(title, metrics.font_large, self.DISPLAY_W // 2, self.DISPLAY_H // 2 - metrics.gap, self.palette.accent)
+            self.draw_text(title, metrics.font_large, self.DISPLAY_W // 2, self.DISPLAY_H // 2 - metrics.gap, self.palette.accent, heading=True)
             self.draw_text(
                 self.tr("result_return", destination=return_destination),
                 metrics.font_normal,
@@ -1429,6 +1436,7 @@ class Game():
             panel.centerx,
             title_y,
             self.palette.text,
+            heading=True,
         )
         self.draw_text(
             f"Player {player_id}'s turn",
@@ -1449,12 +1457,12 @@ class Game():
         hovered = ready.collidepoint(self.mouse_position)
         pygame.draw.rect(
             self.display,
-            self.palette.hover if hovered else self.palette.selected,
+            self.palette.hover if hovered else self.palette.panel_alt,
             ready,
             border_radius=9,
         )
         pygame.draw.rect(
-            self.display, self.palette.border, ready, 2, border_radius=9
+            self.display, self.palette.selected, ready, 3, border_radius=9
         )
         self.draw_text(
             "I have the device · Enter",
@@ -2147,7 +2155,7 @@ class Game():
         rect = pygame.Rect(panel.x, panel.y, panel.width, panel.height)
         pygame.draw.rect(self.display, self.palette.panel, rect, border_radius=12)
         pygame.draw.rect(self.display, color, rect, 2, border_radius=12)
-        self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3, color)
+        self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3, color, heading=True)
         self.draw_text(detail, metrics.font_normal, panel.center[0], panel.y + panel.height * 2 // 3)
 
     def confirm_dialog(self, title):
@@ -2169,7 +2177,7 @@ class Game():
             rect = pygame.Rect(panel.x, panel.y, panel.width, panel.height)
             pygame.draw.rect(self.display, self.palette.panel, rect, border_radius=12)
             pygame.draw.rect(self.display, self.palette.border, rect, 2, border_radius=12)
-            self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3)
+            self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3, heading=True)
             labels = (("Cancel", False), ("Leave", True))
             button_w = (panel.width - metrics.margin * 2 - metrics.gap) // 2
             for index, (label, value) in enumerate(labels):
@@ -2184,11 +2192,11 @@ class Game():
                     return value
                 pygame.draw.rect(
                     self.display,
-                    self.palette.selected if selected == value else self.palette.panel_alt,
+                    self.palette.panel_alt,
                     button,
                     border_radius=8,
                 )
-                pygame.draw.rect(self.display, self.palette.danger if value else self.palette.border, button, 2, border_radius=8)
+                pygame.draw.rect(self.display, self.palette.selected if selected == value else self.palette.danger if value else self.palette.border, button, 3 if selected == value else 2, border_radius=8)
                 self.draw_text(label, metrics.font_normal, button.centerx, button.centery)
             self.window.blit(self.display, (0, 0))
             pygame.display.update()
@@ -2196,23 +2204,35 @@ class Game():
             self.clock.tick(60)
         return False
 
-    def draw_text(self, text, size, x, y, color=None):
-        font = pygame.font.Font(self.font_name, int(size))
-        text_surface = font.render(str(text), True, color or self.WHITE)
+    def _text_font(self, size, heading=False):
+        if heading:
+            return pygame.font.Font(self.heading_font_name, max(1, round(size * self.HEADING_SIZE_SCALE)))
+        return pygame.font.Font(self.font_name, max(1, int(size)))
+
+    def _fitted_font(self, text, size, max_width, heading=False):
+        """Return a font for ``text`` that shrinks (to 65% at most) to fit ``max_width``."""
+        font = self._text_font(size, heading)
+        if max_width is not None and max_width > 0:
+            natural_width = font.size(text)[0]
+            if natural_width > max_width:
+                fitted = max(int(size * 0.65), int(size * max_width / natural_width))
+                font = self._text_font(fitted, heading)
+        return font
+
+    def draw_text(self, text, size, x, y, color=None, heading=False, max_width=None):
+        value = str(text)
+        font = self._fitted_font(value, size, max_width, heading)
+        text_surface = font.render(value, True, color or self.WHITE)
         text_rect = text_surface.get_rect()
         text_rect.center = (x,y)
         self.display.blit(text_surface, text_rect)
 
-    def draw_text_left(self, text, size, x, y, color=None, max_width=None):
-        font = pygame.font.Font(self.font_name, int(size))
+    def draw_text_left(self, text, size, x, y, color=None, max_width=None, heading=False):
         value = str(text)
+        # Prefer slightly smaller text over cutting it; truncate only if it
+        # still does not fit at 65% of the requested size.
+        font = self._fitted_font(value, size, max_width, heading)
         if max_width is not None:
-            # Prefer slightly smaller text over cutting it; truncate only if
-            # it still does not fit at 65% of the requested size.
-            natural_width = font.size(value)[0]
-            if natural_width > max_width > 0:
-                fitted = max(int(size * 0.65), int(size * max_width / natural_width))
-                font = pygame.font.Font(self.font_name, max(1, fitted))
             while value and font.size(value)[0] > max_width:
                 value = value[:-1]
             if value != str(text) and len(value) > 3:

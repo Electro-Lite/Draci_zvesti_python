@@ -153,7 +153,7 @@ class BasicPlayMenu(Menu):
                 create_player(2, deck_2, spec_2)
         except ValueError as error:
             self.message = str(error)
-            self.message_color = (235, 105, 105)
+            self.message_color = self.game.palette.danger
             return
 
         self.game.p1_deck_id = self.p1_deck_id
@@ -267,7 +267,7 @@ class BasicPlayMenu(Menu):
     ) -> str | None:
         if not deck_options:
             self.message = self.tr("create_deck_first")
-            self.message_color = (235, 105, 105)
+            self.message_color = self.game.palette.danger
             return None
 
         selected = 0
@@ -299,13 +299,14 @@ class BasicPlayMenu(Menu):
             panel_spec = self.game.layout.centered_panel(0.64, 0.78)
             panel = pg.Rect(panel_spec.x, panel_spec.y, panel_spec.width, panel_spec.height)
             self.draw_background()
-            pg.draw.rect(self.game.display, (22, 25, 28), panel)
-            pg.draw.rect(self.game.display, (105, 115, 125), panel, 2)
+            pg.draw.rect(self.game.display, self.game.palette.panel, panel)
+            pg.draw.rect(self.game.display, self.game.palette.border, panel, 2)
             self.game.draw_text(
                 title,
                 self.TEXT_LARGE,
                 self.mid_w,
                 panel.y + self.game.layout.margin,
+                heading=True,
             )
             visible = deck_options[offset : offset + page_size]
             list_top = panel.y + self.game.layout.font_large + self.game.layout.margin * 2
@@ -318,10 +319,12 @@ class BasicPlayMenu(Menu):
                 hovered = rect.collidepoint(self.game.mouse_position)
                 pg.draw.rect(
                     self.game.display,
-                    self.game.palette.selected if absolute_index == selected else self.game.palette.hover if hovered else self.game.palette.panel_alt,
+                    self.game.palette.hover if hovered else self.game.palette.panel_alt,
                     rect,
                     border_radius=6,
                 )
+                if absolute_index == selected:
+                    pg.draw.rect(self.game.display, self.game.palette.selected, rect, 2, border_radius=6)
                 self.game.draw_text_left(
                     deck_name,
                     self.TEXT_NORMAL,

@@ -149,4 +149,4 @@ class CardDetailOverlay:
         )
         image = game.assets.image(getattr(self.card, "image", None), rect.size)
         game.display.blit(image, rect)
-        pg.draw.rect(game.display, game.palette.accent, rect, 3, border_radius=6)
+        pg.draw.rect(game.display, game.palette.selected, rect, 3, border_radius=6)

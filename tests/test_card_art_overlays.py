@@ -76,10 +76,12 @@ class CardArtOverlayTests(unittest.TestCase):
         )
 
         self.game.draw_background()
-        self.game.assets.cover.assert_called_with(
+        self.game.assets.tinted_cover.assert_called_with(
             self.game.MENU_BACKGROUND_PATH,
             self.game.display.get_size(),
+            self.game.palette.ornament,
         )
+        self.game.assets.cover.assert_not_called()
         self.game.draw_background(match=True)
         self.game.assets.cover.assert_called_with(
             self.game.MATCH_BACKGROUND_PATH,

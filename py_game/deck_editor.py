@@ -301,7 +301,7 @@ class DeckBuilderMenu(Menu):
             rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
             pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=12)
             pg.draw.rect(self.game.display, self.game.palette.border, rect, 2, border_radius=12)
-            self.game.draw_text(self.tr("editor_unsaved"), self.game.layout.font_large, panel.center[0], panel.y + self.game.layout.margin * 2)
+            self.game.draw_text(self.tr("editor_unsaved"), self.game.layout.font_large, panel.center[0], panel.y + self.game.layout.margin * 2, heading=True)
             self.draw_buttons(self._unsaved_buttons(selected))
             self.blit_screen()
         return "cancel"
@@ -540,7 +540,7 @@ class DeckBuilderMenu(Menu):
             image_rect = RectSpec(x, y, art_w, art_h)
             self.game.display.blit(self.game.assets.image(getattr(card, "image", None), (art_w, art_h)), (x, y))
             if card_key(card) == self.selected_card_id:
-                pg.draw.rect(self.game.display, self.game.palette.accent, pg.Rect(x, y, art_w, art_h), 3, border_radius=5)
+                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, art_w, art_h), 3, border_radius=5)
             self.catalog_targets.append(("image", card, image_rect, True))
             count = self._copy_count(card)
             control = RectSpec(x, y + art_h + 4, art_w, control_h)
@@ -605,7 +605,7 @@ class DeckBuilderMenu(Menu):
         target = pg.Rect(panel.x, panel.y, panel.width, panel.height)
         pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=12)
         pg.draw.rect(self.game.display, self.game.palette.accent, target, 2, border_radius=12)
-        self.game.draw_text(self.tr("editor_deck_advisor"), m.font_large, panel.center[0], panel.y + m.margin)
+        self.game.draw_text(self.tr("editor_deck_advisor"), m.font_large, panel.center[0], panel.y + m.margin, heading=True)
         label = self.tr("editor_off") if self.advisor_index == 0 else self.advisor_options[self.advisor_index].path.stem
         cycle = RectSpec(panel.x + m.margin, panel.y + m.margin * 2 + m.font_large, panel.width - m.margin * 2, m.target_height)
         Button("advisor_cycle", self.tr("editor_advisor_label", name=label), cycle).draw(self.game.display, pg.font.Font(self.game.font_name, m.font_small), self.game.palette)

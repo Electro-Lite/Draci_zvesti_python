@@ -351,8 +351,8 @@ class DeckMenu(Menu):
             rect = RectSpec(body.x, y, body.width, row_h - m.gap // 2)
             selected = entry.deck_id == self.selected_deck_id
             target = pg.Rect(rect.x, rect.y, rect.width, rect.height)
-            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.panel, target, border_radius=8)
-            pg.draw.rect(self.game.display, self.game.palette.accent if selected else self.game.palette.border, target, 2, border_radius=8)
+            pg.draw.rect(self.game.display, self.game.palette.panel, target, border_radius=8)
+            pg.draw.rect(self.game.display, self.game.palette.selected if selected else self.game.palette.border, target, 2, border_radius=8)
             compact = rect.width < 850
             name_w = max(110, rect.width // (3 if compact else 4))
             edit_w, overflow_w, total_w = (72 if compact else 96), 48, 45
@@ -420,7 +420,7 @@ class DeckMenu(Menu):
         panel_rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
         pg.draw.rect(self.game.display, self.game.palette.panel, panel_rect, border_radius=12)
         pg.draw.rect(self.game.display, self.game.palette.border, panel_rect, 2, border_radius=12)
-        self.game.draw_text(self.composition.name, m.font_large, panel.center[0], panel.y + m.margin)
+        self.game.draw_text(self.composition.name, m.font_large, panel.center[0], panel.y + m.margin, heading=True)
         self.composition_close_rect = RectSpec(panel.right - m.margin - 100, panel.y + m.gap, 100, m.target_height)
         Button("close", self.tr("decks_close"), self.composition_close_rect).draw(self.game.display, pg.font.Font(self.game.font_name, m.font_small), self.game.palette)
         groups = sorted_groups(getattr(self.composition.deck, "cards", ()))
@@ -439,7 +439,7 @@ class DeckMenu(Menu):
             rect = RectSpec(x, y, card_w, card_h)
             self.game.display.blit(self.game.assets.image(getattr(card, "image", None), (card_w, card_h)), (x, y))
             if card is self.focused_card:
-                pg.draw.rect(self.game.display, self.game.palette.accent, pg.Rect(x, y, card_w, card_h), 3, border_radius=5)
+                pg.draw.rect(self.game.display, self.game.palette.selected, pg.Rect(x, y, card_w, card_h), 3, border_radius=5)
             self.game.draw_text(f"×{count}", m.font_small, x + card_w // 2, y + card_h + m.font_small // 2)
             self.composition_targets.append((card, rect))
 
@@ -449,7 +449,7 @@ class DeckMenu(Menu):
         m = self.game.layout
         header, _controls, body = self._layout()
         self.draw_buttons(list(self.controls.values()))
-        self.game.draw_text(self.tr("decks_title"), m.font_large, self.game.DISPLAY_W // 2, header.y + header.height // 2)
+        self.game.draw_text(self.tr("decks_title"), m.font_large, self.game.DISPLAY_W // 2, header.y + header.height // 2, heading=True)
         self._draw_search()
         self.game.draw_text_left(self.tr("decks_count", count=len(self._filtered_entries())), m.font_small, body.x + m.gap, body.y - m.font_small, self.game.palette.muted)
         self.game.draw_text(self.tr("decks_cards"), m.font_small, body.right - 220, body.y - m.font_small, self.game.palette.muted)
