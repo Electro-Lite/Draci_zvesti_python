@@ -218,13 +218,8 @@ def _lan_disconnected(game, output, size):
 def _settings(game, output, size):
     menu = OptionsMenu(game)
     menu.refresh_layout()
-    menu.build_menu_buttons(menu._rows(), 0, top_ratio=0.18, bottom_ratio=0.90, width_ratio=0.64)
-    menu.draw_background()
-    menu.draw_title(
-        "Settings",
-        "Use Left/Right to adjust, Enter or click to activate",
-    )
-    menu.draw_buttons()
+    menu._build_rows()
+    menu._draw_menu()
     _save(game, output, "settings", size)
 
 

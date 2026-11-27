@@ -1,8 +1,11 @@
 import unittest
+
+import pygame as pg
 from types import SimpleNamespace
 
 from py_game.menu.options_menu import OptionsMenu
 from py_game.settings import AppSettings
+from py_game.ui.layout import RectSpec
 from py_game.ui.layout import LayoutMetrics
 
 
@@ -23,6 +26,9 @@ def fake_game(width=1280, height=720, **settings):
         DOWN_KEY=False,
         BACK_KEY=False,
         START_KEY=False,
+        LEFT_KEY=False,
+        RIGHT_KEY=False,
+        mouse_released=False,
         reset_keys=lambda: None,
     )
 
@@ -42,6 +48,115 @@ def scripted_menu(game, *frames):
     menu._draw_resolution_dropdown = lambda buttons: None
     menu.blit_screen = lambda: None
     return menu
+
+
+class SettingsFormTests(unittest.TestCase):
+    def make_menu(self, width=1280, height=720):
+        game = fake_game(width, height)
+        game.apply_settings = lambda: None
+        game.tr = lambda key, **values: key
+        menu = OptionsMenu(game)
+        menu._build_rows()
+        return game, menu
+
+    def test_clicking_a_language_segment_sets_that_language(self):
+        game, menu = self.make_menu()
+        menu.selected = 0
+        game.language = None
+
+        menu._edit(1, activate=True, part="choice:1")
+
+        self.assertEqual(game.settings.language, "cs")
+        self.assertEqual(game.language.name, "Čeština")
+
+    def test_toggles_flip_on_enter_and_arrows(self):
+        game, menu = self.make_menu()
+        menu.selected = 1
+        menu._edit(1, activate=True)
+        self.assertTrue(game.settings.fullscreen)
+        menu._edit(-1)
+        self.assertFalse(game.settings.fullscreen)
+
+    def test_slider_click_sets_a_quantized_value_and_enter_does_nothing(self):
+        game, menu = self.make_menu()
+        menu.selected = 3
+        track = menu.placed[3].parts["track"]
+
+        menu._edit(1, activate=True, part="track", point=(track.x + track.width // 2, track.y + 2))
+        self.assertEqual(game.settings.master_volume, 50)
+        menu._edit(1, activate=True, part="track", point=(track.right + 400, track.y))
+        self.assertEqual(game.settings.master_volume, 100)
+        menu._edit(1, activate=True)  # Enter: no change
+        self.assertEqual(game.settings.master_volume, 100)
+        menu._edit(-1)
+        self.assertEqual(game.settings.master_volume, 95)
+
+        menu.selected = 4
+        menu._set_slider(4, 0.333)
+        self.assertEqual(game.settings.ai_delay_ms % 50, 0)
+
+    def test_dragging_a_slider_follows_the_mouse_until_release(self):
+        game, menu = self.make_menu()
+        track = menu.placed[3].parts["track"]
+        game.mouse_clicked = True
+        game.mouse_position = (track.x + track.width // 4, track.y + 2)
+        menu.check_input()
+        self.assertEqual(menu._dragging, 3)
+        self.assertEqual(game.settings.master_volume, 25)
+
+        game.mouse_clicked = False
+        game.mouse_position = (track.x + track.width * 3 // 4, track.y + 2)
+        menu.check_input()
+        self.assertEqual(game.settings.master_volume, 75)
+        game.mouse_released = True
+        menu.check_input()
+        self.assertIsNone(menu._dragging)
+
+    def test_arrow_keys_do_not_trigger_reset_or_back(self):
+        game, menu = self.make_menu()
+        menu.return_to_previous = lambda: self.fail("Back must not run on an arrow key")
+        menu.confirm_action = lambda *a, **k: self.fail("Reset must not run on an arrow key")
+        for row in (OptionsMenu.FORM_ROWS, OptionsMenu.FORM_ROWS + 1):
+            menu.selected = row
+            game.LEFT_KEY = True
+            menu.check_input()
+            game.LEFT_KEY, game.RIGHT_KEY = False, True
+            menu.check_input()
+            game.RIGHT_KEY = False
+
+    def test_every_kind_of_control_draws_in_both_states(self):
+        from py_game.theme import PALETTE
+        from py_game.ui.form import FormRow, draw_form, place_rows
+
+        game, menu = self.make_menu()
+        game.display = pg.Surface((1280, 720))
+        game.palette = PALETTE
+        game.draw_text_left = lambda *a, **k: None
+        game.draw_text = lambda *a, **k: None
+        for on in (False, True):
+            rows = [
+                FormRow("a", "A", "toggle", value="x", on=on),
+                FormRow("b", "B", "choice", choices=("one", "two"), active=int(on)),
+                FormRow("c", "C", "slider", value="1", fraction=1.0 if on else 0.0),
+                FormRow("d", "D", "dropdown", value="v"),
+                FormRow("e", "E", "field", value="v"),
+            ]
+            rects = game.layout.vertical_rows(5, RectSpec(100, 100, 900, 500))
+            draw_form(game, place_rows(rows, rects, game.layout), selected=1)
+
+    def test_every_control_fits_inside_its_row_at_common_sizes(self):
+        for size in ((640, 480), (1024, 768), (1280, 720), (1920, 1080), (2560, 1440)):
+            with self.subTest(size=size):
+                _game, menu = self.make_menu(*size)
+                for placed in menu.placed:
+                    row, control = placed.rect, placed.control
+                    self.assertGreaterEqual(control.x, row.x)
+                    self.assertLessEqual(control.right, row.right)
+                    self.assertGreaterEqual(control.y, row.y)
+                    self.assertLessEqual(control.bottom, row.bottom)
+                    for part in placed.parts.values():
+                        self.assertLessEqual(part.right, control.right)
+                self.assertLessEqual(menu.buttons[-1].rect.bottom, size[1])
 
 
 class ResolutionDropdownTests(unittest.TestCase):
@@ -65,7 +180,7 @@ class ResolutionDropdownTests(unittest.TestCase):
                     game = fake_game(*size)
                     menu = OptionsMenu(game)
                     options = [*extra, *OptionsMenu.RESOLUTIONS]
-                    row = menu._build_rows()[OptionsMenu.RESOLUTION_ROW].rect
+                    row = menu._build_rows()[OptionsMenu.RESOLUTION_ROW].control
 
                     buttons = menu._resolution_buttons(options, 0)
 
