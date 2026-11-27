@@ -321,6 +321,17 @@ class DashboardScreen:
         margin = self.game.layout.margin
         return Stack(self.game, panel.x + margin, panel.y + margin, panel.width - margin * 2)
 
+    def _panel_header(self, panel, title, subtitle=None, *, color=None):
+        """Draw a panel's heading, and a caption under it; return the stack below them."""
+        metrics = self.game.layout
+        palette = self.game.palette
+        stack = self._panel_stack(panel)
+        stack.line(title, metrics.font_normal, color or palette.text, heading=True)
+        if subtitle:
+            stack.line(subtitle, metrics.font_caption, palette.muted)
+        stack.space()
+        return stack
+
     def _measured_height(self, content, width, *args, **kwargs):
         """How tall a panel of ``width`` must be to hold ``content``, padding included.
 
@@ -331,6 +342,21 @@ class DashboardScreen:
         stack = Stack(self.game, 0, 0, width - margin * 2, drawing=False)
         content(stack, *args, **kwargs)
         return stack.height + margin * 2
+
+    def _draw_progress_level_bar(self, bar, ratio, color):
+        """A progress bar, or a moving marker when the trainer reports no total."""
+        if ratio is not None:
+            self._draw_dashboard_bar(bar, ratio, color)
+            return
+        pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
+        marker = max(12, bar.width // 5)
+        offset = (pg.time.get_ticks() // 12) % max(1, bar.width + marker) - marker
+        pg.draw.rect(
+            self.game.display,
+            self.game.palette.hover,
+            (bar.x + offset, bar.y, marker, bar.height),
+            border_radius=RADIUS_SM,
+        )
 
     def _draw_dashboard_bar(self, rect, ratio, color):
         pg.draw.rect(self.game.display, self.game.palette.disabled, rect, border_radius=RADIUS_SM)
@@ -670,76 +696,33 @@ class DashboardScreen:
                 if partial_artifact is not None
                 else "Checking stored evidence from the unfinished run."
             )
-        self.game.draw_text_left(
-            eyebrow,
-            metrics.font_small,
-            hero_x,
-            hero.y + metrics.margin,
-            self.game.palette.muted,
-            hero_width,
-        )
-        self.game.draw_text_left(
-            heading,
-            metrics.font_normal,
-            hero_x,
-            hero.y + metrics.margin + metrics.font_normal + metrics.gap,
-            self.game.palette.text,
-            hero_width,
-        )
-        self._draw_wrapped_text(
-            note,
-            metrics.font_small,
-            hero_x,
-            hero.y + metrics.margin + metrics.font_normal * 3,
-            hero_width,
-            max_lines=3,
-            color=self.game.palette.muted,
-        )
+        palette = self.game.palette
+        stack = Stack(self.game, hero_x, hero.y + metrics.margin, hero_width)
+        stack.line(eyebrow, metrics.font_small, palette.muted)
+        stack.line(heading, metrics.font_normal, palette.text)
+        stack.space(metrics.gap // 2)
+        stack.wrapped(note, metrics.font_small, palette.muted, max_lines=3)
 
-        levels_panel = self._draw_dashboard_panel(layout.levels, accent=self.game.palette.info)
-        x = levels_panel.x + metrics.margin
-        width = levels_panel.width - metrics.margin * 2
-        y = levels_panel.y + metrics.margin
-        self.game.draw_text_left(self.tr("training_reported_progress"), metrics.font_normal, x, y, self.game.palette.text, width)
-        y += metrics.font_normal + metrics.gap
+        levels_panel = self._draw_dashboard_panel(layout.levels, accent=palette.info)
+        stack = self._panel_stack(levels_panel)
+        stack.line(self.tr("training_reported_progress"), metrics.font_normal, palette.text, heading=True)
+        stack.space()
         levels = progress_levels(kind, telemetry)
         if not levels:
-            self._draw_wrapped_text(
+            stack.wrapped(
                 "The trainer has not emitted a trustworthy completed/total counter yet.",
-                metrics.font_small,
-                x,
-                y,
-                width,
-                max_lines=3,
-                color=self.game.palette.muted,
+                metrics.font_small, palette.muted,
             )
         for label, value, ratio in levels:
-            label = self._localized_telemetry_text(label)
-            self.game.draw_text_left(label, metrics.font_small, x, y, self.game.palette.text, width)
-            y += metrics.font_small
-            self.game.draw_text_left(value, metrics.font_caption, x, y, self.game.palette.muted, width)
-            y += metrics.font_small
-            bar = pg.Rect(x, y, width, max(9, metrics.gap))
-            if ratio is None:
-                pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
-                marker = max(12, bar.width // 5)
-                offset = (pg.time.get_ticks() // 12) % max(1, bar.width + marker) - marker
-                pg.draw.rect(
-                    self.game.display,
-                    self.game.palette.hover,
-                    (bar.x + offset, bar.y, marker, bar.height),
-                    border_radius=RADIUS_SM,
-                )
-            else:
-                self._draw_dashboard_bar(bar, ratio, status_color)
-            y += bar.height + metrics.gap * 2
+            stack.line(self._localized_telemetry_text(label), metrics.font_small, palette.text)
+            stack.line(value, metrics.font_caption, palette.muted)
+            stack.block(max(9, metrics.gap), lambda bar, ratio=ratio: self._draw_progress_level_bar(bar, ratio, status_color))
+            stack.space()
 
-        timing_panel = self._draw_dashboard_panel(layout.timing, accent=self.game.palette.info)
-        x = timing_panel.x + metrics.margin
-        width = timing_panel.width - metrics.margin * 2
-        y = timing_panel.y + metrics.margin
-        self.game.draw_text_left(self.tr("training_time_compute"), metrics.font_normal, x, y, self.game.palette.text, width)
-        y += metrics.font_normal + metrics.gap * 2
+        timing_panel = self._draw_dashboard_panel(layout.timing, accent=palette.info)
+        stack = self._panel_stack(timing_panel)
+        stack.line(self.tr("training_time_compute"), metrics.font_normal, palette.text, heading=True)
+        stack.space()
         facts = (
             (self.tr("training_elapsed"), self._duration_label(telemetry.elapsed_seconds)),
             (
@@ -751,50 +734,21 @@ class DashboardScreen:
             (self.tr("training_workers"), str(telemetry.workers or self.tr("training_not_reported"))),
         )
         for label, value in facts:
-            self.game.draw_text_left(label, metrics.font_small, x, y, self.game.palette.muted, width // 2)
-            self.game.draw_text_left(value, metrics.font_small, x + width // 2, y, self.game.palette.text, width // 2)
-            y += metrics.font_normal * 2
-        self._draw_wrapped_text(
-            self.tr("training_eta_note"),
-            metrics.font_caption,
-            x,
-            y,
-            width,
-            max_lines=4,
-            color=self.game.palette.muted,
-        )
+            stack.row(label, value, metrics.font_small, metrics.font_small, palette.muted, palette.text, split=0.5, min_height=metrics.font_normal + metrics.gap)
+        stack.wrapped(self.tr("training_eta_note"), metrics.font_caption, palette.muted, max_lines=4)
 
-        events_panel = self._draw_dashboard_panel(layout.events, accent=self.game.palette.success)
-        x = events_panel.x + metrics.margin
-        width = events_panel.width - metrics.margin * 2
-        y = events_panel.y + metrics.margin
-        self.game.draw_text_left(self.tr("training_latest_events"), metrics.font_normal, x, y, self.game.palette.text, width)
-        y += metrics.font_normal + metrics.gap
+        events_panel = self._draw_dashboard_panel(layout.events, accent=palette.success)
+        stack = self._panel_stack(events_panel)
+        stack.line(self.tr("training_latest_events"), metrics.font_normal, palette.text, heading=True)
+        stack.space()
         events = telemetry.recent_events
         if not events:
-            self.game.draw_text_left(
-                self.tr("training_waiting_events"),
-                metrics.font_small,
-                x,
-                y,
-                self.game.palette.muted,
-                width,
-            )
-        event_row_height = max(16, metrics.font_normal)
-        event_capacity = max(
-            1,
-            (events_panel.bottom - metrics.margin - y) // event_row_height,
-        )
+            stack.line(self.tr("training_waiting_events"), metrics.font_small, palette.muted)
+        event_row = self.game.text_height(metrics.font_caption) + 2
+        event_capacity = max(1, (events_panel.bottom - metrics.margin - stack.y) // event_row)
         for timestamp, event in events[-event_capacity:]:
-            self.game.draw_text_left(
-                f"{timestamp or '—'}  {self._localized_telemetry_text(event)}",
-                metrics.font_caption,
-                x,
-                y,
-                self.game.palette.text,
-                width,
-            )
-            y += event_row_height
+            stack.line(f"{timestamp or '—'}  {self._localized_telemetry_text(event)}", metrics.font_caption, palette.text)
+            stack.space(2)
 
         self.game.display.set_clip(None)
         self._draw_dashboard_scrollbar(layout.viewport)

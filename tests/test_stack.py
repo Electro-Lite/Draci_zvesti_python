@@ -24,6 +24,9 @@ class StackTests(unittest.TestCase):
             draw_text_left=lambda text, size, x, y, color=None, width=None, heading=False: self.drawn.append(
                 (text, size, x, y)
             ),
+            draw_text=lambda text, size, x, y, color=None, heading=False, max_width=None: self.drawn.append(
+                (text, size, x, y)
+            ),
         )
 
     def height(self, size):
@@ -95,6 +98,14 @@ class StackTests(unittest.TestCase):
         fill(drawing)
         self.assertEqual(measuring.height, drawing.height)
         self.assertTrue(self.drawn and self.painted)
+
+    def test_a_centred_line_is_centred_on_the_stack_width(self):
+        stack = Stack(self.game, 100, 0, 200)
+        stack.line("Title", 30, center=True)
+        stack.line("Subtitle", 12, center=True)
+        self.assertEqual([x for _, _, x, _ in self.drawn], [200, 200])
+        self.assertAlmostEqual(self.drawn[0][3], self.height(30) / 2)
+        self.assertAlmostEqual(self.drawn[1][3], self.height(30) + self.height(12) / 2)
 
     def test_block_hands_its_rectangle_to_the_painter(self):
         stack = Stack(self.game, 10, 40, 200)

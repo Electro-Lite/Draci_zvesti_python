@@ -6,6 +6,7 @@ import pygame as pg
 
 from py_game.training_service import TrainingJob
 from py_game.ui.layout import RectSpec
+from py_game.ui.stack import Stack
 from py_game.ui.training_runs import (
     GENERATION_FILTERS,
     MISSION_FILTERS,
@@ -193,7 +194,8 @@ class RunLibraryScreen:
     def _prepare_filter_buttons(self):
         metrics = self.game.layout
         panel = metrics.centered_panel(0.72, 0.82, max_width=820)
-        top = panel.y + metrics.margin + metrics.font_large + metrics.gap * 2
+        header = self.game.text_height(metrics.font_large, True) + self.game.text_height(metrics.font_small)
+        top = panel.y + metrics.margin + header + metrics.gap
         area = RectSpec(
             panel.x + metrics.margin,
             top,
@@ -488,19 +490,10 @@ class RunLibraryScreen:
             BORDER,
             border_radius=RADIUS_LG,
         )
-        self.game.draw_text(
-            "Filter training runs",
-            self.game.layout.font_large,
-            panel.center[0],
-            panel.y + self.game.layout.margin + self.game.layout.font_large // 2,
-        )
-        self.game.draw_text(
-            "Use Left/Right to change an option, then apply",
-            self.game.layout.font_small,
-            panel.center[0],
-            panel.y + self.game.layout.margin + self.game.layout.font_large + self.game.layout.gap,
-            self.game.palette.muted,
-        )
+        metrics = self.game.layout
+        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
+        stack.line("Filter training runs", metrics.font_large, self.game.palette.text, heading=True, center=True)
+        stack.line("Use Left/Right to change an option, then apply", metrics.font_small, self.game.palette.muted, center=True)
         self.draw_buttons(self.run_filter_buttons)
 
     def draw_training_runs(self):

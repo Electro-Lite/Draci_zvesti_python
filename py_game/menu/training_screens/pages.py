@@ -10,6 +10,7 @@ from py_game.training_service import TrainingKind, TrainingInsights
 from py_game.ui.training_setup import wilson_interval
 from py_game.menu.training_screens.shared import COUNTER_KIND_VALUES
 from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS, RADIUS_SM
+from py_game.ui.stack import Stack
 
 
 class DashboardPages:
@@ -27,24 +28,21 @@ class DashboardPages:
         chart_spec, facts_spec = metrics.columns(content, (0.68, 0.32))
         chart_panel = self._draw_dashboard_panel(chart_spec, accent=self.game.palette.accent)
         facts_panel = self._draw_dashboard_panel(facts_spec)
-        self.game.draw_text_left(
+        header = self._panel_header(
+            chart_panel,
             "COUNTER PRESSURE CURVE"
             if is_counter
             else "MATCHUP WIN-RATE CURVE"
             if is_matchup
             else "POPULATION FITNESS BAND",
-            metrics.font_normal,
-            chart_panel.x + metrics.margin,
-            chart_panel.y + metrics.margin,
-            self.game.palette.text,
-            chart_panel.width - metrics.margin * 2,
-            heading=True,
         )
+        label_height = self.game.text_height(metrics.font_caption)
+        axis_room = metrics.gap + label_height * 2  # legend row and the generation labels under the chart
         chart = pg.Rect(
-            chart_panel.x + metrics.margin + max(32, metrics.font_small * 2),
-            chart_panel.y + metrics.margin + metrics.font_normal + metrics.gap * 2,
-            chart_panel.width - metrics.margin * 2 - max(32, metrics.font_small * 2),
-            max(1, chart_panel.height - metrics.margin * 2 - metrics.font_normal - metrics.gap * 3 - metrics.font_small),
+            header.x + max(32, metrics.font_small * 2),
+            header.y + metrics.gap,
+            header.width - max(32, metrics.font_small * 2),
+            max(1, chart_panel.bottom - metrics.margin - axis_room - header.y - metrics.gap),
         )
         for index in range(5):
             y = chart.y + chart.height * index // 4
@@ -100,14 +98,14 @@ class DashboardPages:
                 pg.draw.circle(
                     self.game.display,
                     color,
-                    (legend_x + 5, chart.bottom + metrics.gap),
+                    (legend_x + 5, chart.bottom + metrics.gap + label_height // 2),
                     4,
                 )
                 self.game.draw_text_left(
                     label,
                     metrics.font_caption,
                     legend_x + 13,
-                    chart.bottom + metrics.gap,
+                    chart.bottom + metrics.gap + label_height / 2,
                     self.game.palette.muted,
                 )
                 legend_x += max(58, chart.width // 4)
@@ -115,7 +113,7 @@ class DashboardPages:
                 f"Gen {rows[0][0]}",
                 metrics.font_caption,
                 chart.x,
-                chart.bottom + metrics.font_small + metrics.gap,
+                chart.bottom + metrics.gap + label_height * 1.5,
                 self.game.palette.muted,
                 chart.width // 2,
             )
@@ -123,7 +121,7 @@ class DashboardPages:
                 f"Gen {rows[-1][0]}",
                 metrics.font_caption,
                 chart.right - max(60, chart.width // 4),
-                chart.bottom + metrics.font_small + metrics.gap,
+                chart.bottom + metrics.gap + label_height * 1.5,
                 self.game.palette.muted,
                 max(60, chart.width // 4),
             )
@@ -136,15 +134,7 @@ class DashboardPages:
                 self.game.palette.muted,
             )
 
-        self.game.draw_text_left(
-            "RUN SIGNALS",
-            metrics.font_normal,
-            facts_panel.x + metrics.margin,
-            facts_panel.y + metrics.margin,
-            self.game.palette.text,
-            facts_panel.width - metrics.margin * 2,
-            heading=True,
-        )
+        stack = self._panel_header(facts_panel, "RUN SIGNALS")
         final = rows[-1] if rows else None
         evaluation_total = sum(insights.evaluation)
         generation_count = max((row[0] for row in rows), default=0)
@@ -166,26 +156,10 @@ class DashboardPages:
                 ("Final spread", f"{final[3] - final[1]:.1f}" if final else "—"),
                 ("Logged matchups", str(insights.total_matches or "—")),
             )
-        available_top = facts_panel.y + metrics.margin + metrics.font_normal + metrics.gap
-        row_height = max(28, (facts_panel.height - metrics.margin * 2 - metrics.font_normal - metrics.gap * 2) // 5)
-        for index, (label, value) in enumerate(facts):
-            y = available_top + index * row_height
-            self.game.draw_text_left(
-                label,
-                metrics.font_caption,
-                facts_panel.x + metrics.margin,
-                y,
-                self.game.palette.muted,
-                facts_panel.width - metrics.margin * 2,
-            )
-            self.game.draw_text_left(
-                value,
-                metrics.font_normal,
-                facts_panel.x + metrics.margin,
-                y + metrics.font_small,
-                self.game.palette.accent,
-                facts_panel.width - metrics.margin * 2,
-            )
+        for label, value in facts:
+            stack.line(label, metrics.font_caption, self.game.palette.muted)
+            stack.line(value, metrics.font_normal, self.game.palette.accent)
+            stack.space(metrics.gap // 2)
         if evaluation_total:
             bar = pg.Rect(
                 facts_panel.x + metrics.margin,
@@ -229,26 +203,15 @@ class DashboardPages:
         total = wins + draws + losses
         win_rate = wins / total if total else 0.0
 
-        self.game.draw_text_left(
+        self._panel_header(
+            hero,
             "FINAL COUNTER POPULATION" if is_counter else "FINAL MATCHUP CHECKPOINT",
-            metrics.font_normal,
-            hero.x + metrics.margin,
-            hero.y + metrics.margin,
-            self.game.palette.accent,
-            hero.width - metrics.margin * 2,
-            heading=True,
-        )
-        self.game.draw_text_left(
             (
                 f"{insights.subject} vs {insights.opponent}"
                 if insights.opponent
                 else insights.subject or "Selected deck"
             ),
-            metrics.font_small,
-            hero.x + metrics.margin,
-            hero.y + metrics.margin + metrics.font_normal,
-            self.game.palette.muted,
-            hero.width - metrics.margin * 2,
+            color=self.game.palette.accent,
         )
         radius = max(38, min(hero.width, hero.height) // 5)
         center = (hero.centerx, hero.centery)
@@ -263,29 +226,14 @@ class DashboardPages:
                 -math.pi / 2 + math.tau * win_rate,
                 12,
             )
-        self.game.draw_text(
-            f"{win_rate * 100:.0f}%" if total else "—",
-            metrics.font_large,
-            center[0],
-            center[1] - metrics.font_small // 2,
-            self.game.palette.success if total else self.game.palette.muted,
-        )
-        self.game.draw_text(
-            "WIN RATE" if total else "EVALUATION PENDING",
-            metrics.font_caption,
-            center[0],
-            center[1] + metrics.font_large // 2,
-            self.game.palette.muted,
-        )
+        inside = [
+            (f"{win_rate * 100:.0f}%" if total else "—", metrics.font_large, self.game.palette.success if total else self.game.palette.muted),
+            ("WIN RATE" if total else "EVALUATION PENDING", metrics.font_caption, self.game.palette.muted),
+        ]
         if total:
             interval_low, interval_high = wilson_interval(wins, total)
-            self.game.draw_text(
-                f"95% range {interval_low * 100:.0f}–{interval_high * 100:.0f}%",
-                metrics.font_caption,
-                center[0],
-                center[1] + metrics.font_large // 2 + metrics.font_small,
-                self.game.palette.accent,
-            )
+            inside.append((f"95% range {interval_low * 100:.0f}–{interval_high * 100:.0f}%", metrics.font_caption, self.game.palette.accent))
+        self._draw_centered_lines(center, inside, hero.width - metrics.margin * 2)
         elapsed = (
             f" • {insights.elapsed_seconds / 60:.1f} total run min"
             if insights.elapsed_seconds is not None
@@ -411,71 +359,49 @@ class DashboardPages:
             outcomes.width - metrics.margin * 2,
         )
 
+    def _draw_centered_lines(self, middle, lines, width):
+        """Centre a block of (text, size, color) lines, one under the other, on the point ``middle``."""
+        height = sum(self.game.text_height(size) for _, size, _ in lines)
+        stack = Stack(self.game, middle[0] - width // 2, middle[1] - height // 2, width)
+        for text, size, color in lines:
+            stack.line(text, size, color, center=True)
+
     def _draw_matchup_card(self, rect, item, color, all_scores):
         metrics = self.game.layout
-        pg.draw.rect(self.game.display, self.game.palette.panel_alt, rect, border_radius=RADIUS)
+        palette = self.game.palette
+        pg.draw.rect(self.game.display, palette.panel_alt, rect, border_radius=RADIUS)
         pg.draw.rect(self.game.display, color, rect, BORDER, border_radius=RADIUS)
-        self.game.draw_text_left(
-            f"{item.deck_1}  VS  {item.deck_2}",
-            metrics.font_small,
-            rect.x + metrics.gap,
-            rect.y + metrics.gap + metrics.font_small // 2,
-            self.game.palette.text,
-            rect.width - metrics.gap * 2,
-        )
-        self.game.draw_text_left(
+        stack = Stack(self.game, rect.x + metrics.gap, rect.y + metrics.gap, rect.width - metrics.gap * 2)
+        stack.line(f"{item.deck_1}  VS  {item.deck_2}", metrics.font_small, palette.text)
+        stack.line(
             f"Deck 1 fitness {item.score:+.1f}  •  generation {item.generation}  •  {item.shared_cards} shared cards",
             metrics.font_caption,
-            rect.x + metrics.gap,
-            rect.y + metrics.gap + metrics.font_small * 2,
             color,
-            rect.width - metrics.gap * 2,
         )
-        snippets = (
-            ", ".join(item.deck_1_cards[:4]),
-            ", ".join(item.deck_2_cards[:4]),
-        )
-        self.game.draw_text_left(
-            snippets[0],
-            metrics.font_caption,
-            rect.x + metrics.gap,
-            rect.bottom - metrics.gap - metrics.font_small,
-            self.game.palette.muted,
-            rect.width - metrics.gap * 2,
-        )
-        self.game.draw_text_left(
-            snippets[1],
-            metrics.font_caption,
-            rect.x + metrics.gap,
-            rect.bottom - metrics.gap,
-            self.game.palette.muted,
-            rect.width - metrics.gap * 2,
-        )
-        bar = pg.Rect(
-            rect.x + metrics.gap,
-            rect.centery + metrics.gap // 2,
-            rect.width - metrics.gap * 2,
-            max(8, metrics.gap),
-        )
-        pg.draw.rect(self.game.display, self.game.palette.disabled, bar, border_radius=RADIUS_SM)
+        stack.space(metrics.gap // 2)
+        stack.block(max(8, metrics.gap), lambda bar: self._draw_score_bar(bar, item.score, color, all_scores))
+        stack.space(metrics.gap // 2)
+        # The two card lists are extra: show each one only if the card still has room for it.
+        line = self.game.text_height(metrics.font_caption)
+        for cards in (item.deck_1_cards, item.deck_2_cards):
+            if stack.y + line <= rect.bottom - metrics.gap // 2:
+                stack.line(", ".join(cards[:4]), metrics.font_caption, palette.muted)
+
+    def _draw_score_bar(self, bar, score, color, all_scores):
+        palette = self.game.palette
+        pg.draw.rect(self.game.display, palette.disabled, bar, border_radius=RADIUS_SM)
         center_x = bar.centerx
-        max_abs = max((abs(score) for score in all_scores), default=1.0) or 1.0
-        extent = round((bar.width // 2) * abs(item.score) / max_abs)
+        max_abs = max((abs(value) for value in all_scores), default=1.0) or 1.0
+        extent = round((bar.width // 2) * abs(score) / max_abs)
         fill = pg.Rect(
-            center_x if item.score >= 0 else center_x - extent,
+            center_x if score >= 0 else center_x - extent,
             bar.y,
             max(1, extent),
             bar.height,
         )
         pg.draw.rect(self.game.display, color, fill, border_radius=RADIUS_SM)
-        pg.draw.line(
-            self.game.display,
-            self.game.palette.text,
-            (center_x, bar.y - 2),
-            (center_x, bar.bottom + 2),
-            1,
-        )
-        pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
+        pg.draw.line(self.game.display, palette.text, (center_x, bar.y - 2), (center_x, bar.bottom + 2), 1)
+        pg.draw.rect(self.game.display, palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
 
     def _draw_matchups_page(self, layout, insights: TrainingInsights | None):
         content = layout["content"]
@@ -492,23 +418,7 @@ class DashboardPages:
         all_scores = [item.score for item in all_items] or [0.0, 1.0]
         for spec, title, items, color in groups:
             panel = self._draw_dashboard_panel(spec, accent=color)
-            self.game.draw_text_left(
-                title,
-                metrics.font_normal,
-                panel.x + metrics.margin,
-                panel.y + metrics.margin,
-                color,
-                panel.width - metrics.margin * 2,
-                heading=True,
-            )
-            self.game.draw_text_left(
-                "Deck 1 perspective · at most 7 shared card copies",
-                metrics.font_caption,
-                panel.x + metrics.margin,
-                panel.y + metrics.margin + metrics.font_normal,
-                self.game.palette.muted,
-                panel.width - metrics.margin * 2,
-            )
+            stack = self._panel_header(panel, title, "Deck 1 perspective · at most 7 shared card copies", color=color)
             if not items:
                 self.game.draw_text(
                     "No diverse matchup data",
@@ -518,7 +428,7 @@ class DashboardPages:
                     self.game.palette.muted,
                 )
                 continue
-            top = panel.y + metrics.margin + metrics.font_normal + metrics.font_small + metrics.gap
+            top = stack.y
             available = panel.bottom - metrics.margin - top
             card_gap = metrics.gap
             card_height = max(1, (available - card_gap * (len(items) - 1)) // len(items))
@@ -540,17 +450,9 @@ class DashboardPages:
         notes_spec, cards_spec = metrics.columns(content, (0.58, 0.42))
         notes = self._draw_dashboard_panel(notes_spec, accent=self.game.palette.accent)
         cards = self._draw_dashboard_panel(cards_spec)
-        self.game.draw_text_left(
-            "WHAT THIS RUN SUGGESTS",
-            metrics.font_normal,
-            notes.x + metrics.margin,
-            notes.y + metrics.margin,
-            self.game.palette.accent,
-            notes.width - metrics.margin * 2,
-            heading=True,
-        )
+        notes_stack = self._panel_header(notes, "WHAT THIS RUN SUGGESTS", color=self.game.palette.accent)
         conclusions = insights.conclusions or ("More completed data is needed for conclusions.",)
-        top = notes.y + metrics.margin + metrics.font_normal + metrics.gap
+        top = notes_stack.y
         available = notes.bottom - metrics.margin - top
         row_height = max(1, available // min(4, len(conclusions)))
         for index, conclusion in enumerate(conclusions[:4]):
@@ -575,26 +477,14 @@ class DashboardPages:
             TrainingKind.COUNTER_V2.value,
             TrainingKind.MATCHUP_EVALUATION.value,
         }
-        self.game.draw_text_left(
+        cards_stack = self._panel_header(
+            cards,
             "EVALUATION VERDICT" if is_evaluation else "CARD SIGNALS",
-            metrics.font_normal,
-            cards.x + metrics.margin,
-            cards.y + metrics.margin,
-            self.game.palette.text,
-            cards.width - metrics.margin * 2,
-            heading=True,
-        )
-        self.game.draw_text_left(
             (
                 f"{insights.subject or 'Selected deck'} vs {insights.opponent or 'opposition'}"
                 if is_evaluation
                 else "Average fitness of decks containing each card"
             ),
-            metrics.font_caption,
-            cards.x + metrics.margin,
-            cards.y + metrics.margin + metrics.font_normal,
-            self.game.palette.muted,
-            cards.width - metrics.margin * 2,
         )
         if is_evaluation:
             wins, draws, losses = insights.evaluation
@@ -615,27 +505,21 @@ class DashboardPages:
                 if interval_high >= 0.5
                 else self.game.palette.danger
             )
-            self.game.draw_text(verdict, metrics.font_large, cards.centerx, cards.y + cards.height // 3, verdict_color)
-            self.game.draw_text(
-                f"{rate * 100:.1f}% win rate" if total else "No completed evaluation games",
-                metrics.font_normal,
-                cards.centerx,
-                cards.y + cards.height // 3 + metrics.font_large,
-                self.game.palette.text,
+            self._draw_centered_lines(
+                (cards.centerx, cards.y + cards.height // 3),
+                [
+                    (verdict, metrics.font_large, verdict_color),
+                    (f"{rate * 100:.1f}% win rate" if total else "No completed evaluation games", metrics.font_normal, self.game.palette.text),
+                ],
+                cards.width - metrics.margin * 2,
             )
-            self.game.draw_text(
-                f"W {wins}  •  D {draws}  •  L {losses}  •  {total} games",
-                metrics.font_small,
-                cards.centerx,
-                cards.y + cards.height * 2 // 3,
-                self.game.palette.muted,
-            )
-            self.game.draw_text(
-                f"95% win-rate range {interval_low * 100:.0f}–{interval_high * 100:.0f}% · descriptive, not causal",
-                metrics.font_caption,
-                cards.centerx,
-                cards.y + cards.height * 2 // 3 + metrics.font_normal,
-                self.game.palette.accent,
+            self._draw_centered_lines(
+                (cards.centerx, cards.y + cards.height * 2 // 3),
+                [
+                    (f"W {wins}  •  D {draws}  •  L {losses}  •  {total} games", metrics.font_small, self.game.palette.muted),
+                    (f"95% win-rate range {interval_low * 100:.0f}–{interval_high * 100:.0f}% · descriptive, not causal", metrics.font_caption, self.game.palette.accent),
+                ],
+                cards.width - metrics.margin * 2,
             )
             if is_counter and insights.top_counter_name:
                 counter_rate = (
@@ -647,7 +531,7 @@ class DashboardPages:
                     f"Top counter: {insights.top_counter_name}{counter_rate}",
                     metrics.font_caption,
                     cards.centerx,
-                    cards.bottom - metrics.margin,
+                    cards.bottom - metrics.margin - self.game.text_height(metrics.font_caption) / 2,
                     self.game.palette.danger,
                 )
             return
@@ -661,7 +545,7 @@ class DashboardPages:
             )
             return
         max_score = max(abs(score) for _card, score, _uses in insights.top_cards) or 1.0
-        top = cards.y + metrics.margin + metrics.font_normal + metrics.font_small + metrics.gap * 2
+        top = cards_stack.y + metrics.gap
         row_height = max(24, (cards.bottom - metrics.margin - top) // len(insights.top_cards))
         for index, (card, score, uses) in enumerate(insights.top_cards):
             y = top + index * row_height

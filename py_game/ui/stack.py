@@ -33,9 +33,14 @@ class Stack:
     def space(self, amount: int | None = None) -> None:
         self.y += self.game.layout.gap if amount is None else amount
 
-    def line(self, text, size, color=None, *, heading=False, x=None, width=None) -> None:
+    def line(self, text, size, color=None, *, heading=False, x=None, width=None, center=False) -> None:
         height = self.game.text_height(size, heading)
-        if self.drawing:
+        if self.drawing and center:
+            self.game.draw_text(
+                text, size, self.x + self.width / 2, self.y + height / 2, color, heading,
+                self.width if width is None else width,
+            )
+        elif self.drawing:
             self.game.draw_text_left(
                 text, size, self.x if x is None else x, self.y + height / 2,
                 color, self.width if width is None else width, heading,
