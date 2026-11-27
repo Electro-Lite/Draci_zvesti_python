@@ -1090,7 +1090,7 @@ class SetupScreen:
             y += row_height
         workload = training_workload(request)
         self.game.draw_text_left(workload.headline, max(13, self.game.layout.font_normal - 2), x, y + 10, self.game.palette.accent, width)
-        self.game.draw_text_left("Workload is not wall-clock time. Starting creates one training job and opens Runs.", max(10, self.game.layout.font_small - 3), x, y + 40, self.game.palette.muted, width)
+        self.game.draw_text_left(self.tr("review_start_note"), max(10, self.game.layout.font_small - 3), x, y + 40, self.game.palette.muted, width)
         labels = ("Back to settings", "Starting…" if self.setup_starting else "Start training")
         font = pg.font.Font(self.game.font_name, max(12, self.game.layout.font_normal - 2))
         for index, (label, rect) in enumerate(zip(labels, button_rects)):

@@ -74,13 +74,14 @@ def _save(game: Game, output: Path, name: str, size: tuple[int, int]) -> None:
 def _main(game, output, size):
     menu = MainMenu(game)
     menu.refresh_layout()
-    menu.build_menu_buttons(list(menu.ITEMS), 0, top_ratio=0.25, bottom_ratio=0.91, width_ratio=0.46)
+    menu.build_menu_buttons(list(menu._items()), 0, top_ratio=0.25, bottom_ratio=0.91, width_ratio=0.46)
     menu.draw_background()
-    menu.draw_title(
-        "Dračí zvěsti",
-        "Rumor has it the dragons are comming back. Time to claim the fame of being a dragon slayer.",
-    )
+    menu.draw_title(menu.tr("main_title"), menu.tr("main_subtitle"))
     menu.draw_buttons()
+    game.draw_text(
+        menu.tr("navigation_hint"), game.layout.font_small, menu.mid_w,
+        game.DISPLAY_H - game.layout.margin, game.palette.muted,
+    )
     _save(game, output, "main", size)
 
 
@@ -88,14 +89,14 @@ def _play(game, output, size):
     menu = PlayMenu(game)
     menu.refresh_layout()
     menu.build_menu_buttons(
-        list(menu.ITEMS),
+        list(menu._items()),
         0,
         top_ratio=0.25,
         bottom_ratio=0.86,
         width_ratio=0.50,
     )
     menu.draw_background()
-    menu.draw_title("Play", "Choose how you want to play")
+    menu.draw_title(menu.tr("play_title"), menu.tr("play_subtitle"))
     menu.draw_buttons()
     menu.draw_message(menu.message)
     _save(game, output, "play", size)
@@ -121,17 +122,7 @@ def _draw_lan(menu, game, output, size, name):
         enabled=menu._enabled(),
     )
     menu.draw_background()
-    subtitles = {
-        "root": "Host an authoritative match or join by IP address",
-        "join_setup": "Enter the host's LAN address and port",
-        "connecting": "The UI remains responsive while connecting",
-        "host_lobby": (
-            f"Hosting at {menu.local_ip}:"
-            f"{menu.host.port if menu.host else game.settings.lan_port}"
-        ),
-        "guest_lobby": f"Connected to {menu.join_host}:{game.settings.lan_port}",
-    }
-    menu.draw_title("LAN Match", subtitles.get(menu.mode, ""))
+    menu.draw_title("LAN Match", menu._subtitle())
     menu.draw_buttons()
     menu.draw_message(menu.message, menu.message_color)
     _save(game, output, name, size)
@@ -957,6 +948,21 @@ def _training_counter_bottom(game, output, size):
     _save(game, output, "training-counter-bottom", size)
 
 
+def _training_help_overlay(game, output, size, key, name):
+    menu = TrainingMenu(game)
+    menu.refresh_layout()
+    menu.draw_notes_panel(menu.tr("help_title"), menu.tr(key).split("\n"))
+    _save(game, output, name, size)
+
+
+def _training_help_evolution(game, output, size):
+    _training_help_overlay(game, output, size, "help_evolution", "training-help-evolution")
+
+
+def _training_help_counter(game, output, size):
+    _training_help_overlay(game, output, size, "help_counter", "training-help-counter")
+
+
 def _training_quit_warning(game, output, size):
     menu = MainMenu(game)
     menu.refresh_layout()
@@ -1259,6 +1265,8 @@ def generate(output: Path, sizes=REVIEW_SIZES) -> list[Path]:
         _training_player_learning,
         _training_player_evaluation,
         _training_player_conclusions,
+        _training_help_evolution,
+        _training_help_counter,
         _training_counter_bottom,
         _training_quit_warning,
         _training_about_player,

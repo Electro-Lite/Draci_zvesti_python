@@ -850,8 +850,26 @@ class PygameServiceTests(unittest.TestCase):
         )
         self.assertEqual(
             menu._dashboard_pages(),
-            ("Run pulse", "Population", "Matchups", "Composition", "Research"),
+            ("Overview", "Decks", "Matchups", "Cards", "Notes"),
         )
+
+    def test_help_button_explains_the_dashboard_that_is_open(self):
+        expected = {
+            TrainingKind.PLAYER_DECK.value: "help_counter",
+            TrainingKind.MATCHUP_EVALUATION.value: "help_matchup",
+            TrainingKind.DECK_BUILDER.value: "help_evolution",
+        }
+        for kind, key in expected.items():
+            menu = TrainingMenu.__new__(TrainingMenu)
+            menu.dashboard_insights = None
+            menu.dashboard_item = SimpleNamespace(request={"kind": kind})
+            menu.show_notes = Mock()
+
+            menu._show_help()
+
+            title, notes = menu.show_notes.call_args.args
+            self.assertEqual(title, menu.tr("help_title"))
+            self.assertEqual(notes, menu.tr(key).split("\n"))
 
     def test_counter_adoption_uses_selected_candidate_not_default_candidate(self):
         top = SimpleNamespace(

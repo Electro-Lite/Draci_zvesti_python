@@ -107,6 +107,8 @@ class CounterScreen:
                         self.dashboard_item = None
                     elif button.key == "stop":
                         self._stop_dashboard_job()
+                    elif button.key == "help":
+                        self._show_help()
                     elif button.key == "adopt":
                         self._adopt_counter_selected()
                     return
@@ -121,6 +123,8 @@ class CounterScreen:
                 self.dashboard_item = None
             elif button.key == "stop":
                 self._stop_dashboard_job()
+            elif button.key == "help":
+                self._show_help()
             elif button.key == "adopt":
                 self._adopt_counter_selected()
 
@@ -161,7 +165,7 @@ class CounterScreen:
         }.get(color, palette.muted)
 
     def _draw_mission_footer(self, footer, *, focused=True, allow_adopt=False):
-        labels = [("back", "Back to runs")]
+        labels = [("back", "Back to runs"), ("help", self.tr("help_button"))]
         if self._can_stop_dashboard_job():
             labels.append(("stop", "Stop training"))
         if allow_adopt and self._dashboard_results_are_completed():
@@ -473,16 +477,15 @@ class CounterScreen:
             )
             y += metrics.font_normal
             if selected.exploratory:
-                self._draw_wrapped_text(
-                    "Exploratory sample · below 1,000-game comparison target",
+                self.game.draw_text_left(
+                    self.tr("results_small_sample"),
                     max(10, metrics.font_small - 2),
                     x,
                     y,
+                    self.game.palette.danger,
                     width,
-                    max_lines=2,
-                    color=self.game.palette.danger,
                 )
-                y += metrics.font_small * 2
+                y += metrics.font_normal
             self.game.draw_text_left(
                 f"Counter {selected.counter_wins}  ·  Draws {selected.draws}  ·  {detail.subject.name} {selected.subject_wins}",
                 max(9, metrics.font_small - 3),
@@ -493,15 +496,7 @@ class CounterScreen:
             )
             y += metrics.font_normal
             y = self._draw_counter_result_bar(panel, selected, y)
-            self.game.draw_text_left(
-                "This is the selected candidate's sample, not the pooled population.",
-                max(9, metrics.font_small - 4),
-                x,
-                y,
-                self.game.palette.muted,
-                width,
-            )
-            y += metrics.font_normal
+            y += metrics.gap
 
         pg.draw.line(
             self.game.display,
@@ -600,21 +595,12 @@ class CounterScreen:
             width,
             heading=True,
         )
-        y += metrics.font_normal
-        self.game.draw_text_left(
-            "Tab focuses footer · Up/Down selects · wheel scrolls this list",
-            max(9, metrics.font_small - 4),
-            x,
-            y,
-            self.game.palette.muted,
-            width,
-        )
-        y += metrics.font_small + metrics.gap
+        y += metrics.font_normal + metrics.gap
         list_view = RectSpec(
             x,
             y,
             width,
-            max(1, panel.bottom - metrics.margin * 2 - metrics.font_small * 2 - y),
+            max(1, panel.bottom - metrics.margin - y),
         )
         self.counter_candidate_viewport = list_view
         self.counter_candidate_rects = []
@@ -698,15 +684,6 @@ class CounterScreen:
                 (track.x, top, track.width, thumb_height),
                 border_radius=2,
             )
-        self._draw_wrapped_text(
-            "Top-ranked among tested candidates is not universally superior; ranking a population adds selection bias.",
-            max(9, metrics.font_small - 5),
-            x,
-            panel.bottom - metrics.margin - metrics.font_small * 2,
-            width,
-            max_lines=2,
-            color=self.game.palette.muted,
-        )
 
     def _draw_counter_dashboard(self, telemetry, detail):
         self.draw_background()
@@ -718,8 +695,8 @@ class CounterScreen:
             else ""
         )
         self.draw_title(
-            "Counter hunt / compositions first",
-            f"Training Arena · {status}{progress}",
+            self.tr("counter_results_title"),
+            f"{status.capitalize()}{progress}",
         )
         if isinstance(item, TrainingRunSummary):
             run_identity = f"{item.run_id} · {item.title}"

@@ -219,6 +219,19 @@ class DashboardScreen:
             self.dashboard_item = None
         elif selected.key == "stop":
             self._stop_dashboard_job()
+        elif selected.key == "help":
+            self._show_help()
+
+    def _show_help(self):
+        """The one place that explains how to read results, so screens can stay short."""
+        kind = self._dashboard_kind()
+        if kind in COUNTER_KIND_VALUES:
+            key = "help_counter"
+        elif kind == TrainingKind.MATCHUP_EVALUATION.value:
+            key = "help_matchup"
+        else:
+            key = "help_evolution"
+        self.show_notes(self.tr("help_title"), self.tr(key).split("\n"))
 
     def _dashboard_kind(self, insights=None):
         insights = insights or self.dashboard_insights
@@ -611,9 +624,7 @@ class DashboardScreen:
                 else "Waiting for measured work counters"
             )
             heading = f"Current phase: {self._phase_label(telemetry.phase)}"
-            note = "" if status == "paused" else (
-                "Mission results and deck adoption remain locked until authoritative completion."
-            )
+            note = "" if status == "paused" else "Results unlock when the run finishes."
         elif destination == ArenaDestination.COMPLETION_HANDOFF:
             artifact = self.dashboard_artifact_status
             eyebrow = "Authoritative job status: completed"

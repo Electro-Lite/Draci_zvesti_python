@@ -49,6 +49,30 @@ class EnglishLanguage(Language):
     play_available = "Local, LAN, and relay-backed online play are available"
     campaign_unavailable = "Campaign is not implemented yet"
 
+    counter_results_title = "Counter results"
+    matchup_results_title = "Matchup results"
+    results_small_sample = "Small sample · a rough guide only"
+    review_start_note = "Starting opens the run in the run library."
+    help_button = "How to read"
+    help_title = "How to read these results"
+    help_counter = (
+        "The win-rate bar compares the selected counter deck with your deck over the games shown, not the whole population.\n"
+        "Fewer than 1,000 games is only a rough guide.\n"
+        "Picking the best of many candidates flatters it: the top candidate may not stay on top in new games.\n"
+        "Run depth shows how much training and testing this run actually did."
+    )
+    help_matchup = (
+        "Each bar is one checkpoint: all games played at that point, with seats swapped so neither deck always moves first.\n"
+        "The decks shown are as they are in your database now, not as they were when training started.\n"
+        "Learning totals are estimated from the settings. Checkpoint games are fresh test games, not learning games.\n"
+        "Fewer than 1,000 games per checkpoint is only a rough guide."
+    )
+    help_evolution = (
+        "Scores are relative: they compare decks inside the same generation. They are not win rates and not absolute quality.\n"
+        "A finished run shows the work done, not that the decks improved: the opponents change every generation.\n"
+        "A pairing is one deck-against-deck matchup, not a single game.\n"
+        "The Cards page counts the decks that contain a card, not how often it was drawn or played."
+    )
     local_title = "Local Match"
     local_subtitle = "Choose decks and controllers for both players"
     local_player = "Player {number}"
@@ -236,15 +260,18 @@ class EnglishLanguage(Language):
     training_pairing_queue = "Current deck-pairing queue"
     training_waiting_events = "Waiting for timestamped trainer events…"
     training_not_reported = "Not reported"
-    training_eta_note = "ETA is shown only from fresh trainer evidence; otherwise it remains Estimating…"
+    training_eta_note = "The estimate appears once the trainer reports progress."
     evolution_title = "Deck evolution"
-    evolution_run_pulse = "Run pulse"
+    evolution_run_pulse = "Overview"
     evolution_completed_evidence = "COMPLETED RUN EVIDENCE"
-    evolution_generation_work = "GENERATION WORK"
+    evolution_generation_work = "WORK PER GENERATION"
+    evolution_col_generation = "Generation"
+    evolution_col_decks = "Decks"
+    evolution_col_distinct = "Distinct"
+    evolution_col_pairings = "Pairings"
     evolution_evidence_readiness = "EVIDENCE READINESS"
-    evolution_read_correctly = "READ THIS CORRECTLY"
     evolution_outer_generations = "{done} / {total} outer generations"
-    evolution_pairings = "{count} observed outer pairings · these are not individual games"
+    evolution_pairings = "{count} deck pairings played"
     evolution_genome_rows = "Genome rows"
     evolution_matchup_rows = "Outer matchup rows"
     evolution_compositions = "Card compositions"
@@ -257,20 +284,17 @@ class EnglishLanguage(Language):
     evolution_not_streamed = "Not streamed per pairing"
     evolution_completed_run = "Completed run DB {id}"
     evolution_partial_run = "Partial run DB {id} · {status}"
-    evolution_relative_note = "relative evidence, not absolute quality"
-    evolution_interpretation = "Completion measures executed work and evidence coverage. It does not prove that decks improved. Relative fitness compares contemporaries whose opponents changed each generation."
     evolution_navigation = "DECK EVOLUTION"
-    evolution_population = "Population"
+    evolution_population = "Decks"
     evolution_matchups = "Matchups"
-    evolution_composition = "Composition"
-    evolution_research = "Research"
+    evolution_composition = "Cards"
+    evolution_research = "Notes"
     training_about_counter_v1 = (
         "Evolve counter v1",
         "The original NEAT deck builder searches for counters",
         (
             ("Training type", "Evolve counter v1 uses the historical NEAT deck builder; Evolve counter v2 evolves deck compositions directly."),
             ("Outer optimizer", "A NEAT deck-builder network constructs every counter candidate card by card."),
-            ("Run label", "The generated run name remains editable before launch."),
             ("Deck", "The selected deck stays fixed while a population evolves decks designed to counter it."),
             ("Counter generations", "The number of generations in which counter candidates survive, mutate, and improve."),
             ("Controller generations", "Both sides keep evolving controller populations across counter generations."),
@@ -311,7 +335,7 @@ class EnglishLanguage(Language):
     result_return = "Press Enter or click to return to the {destination}"
 
     settings_title = "Settings"
-    settings_subtitle = "Use Left/Right to adjust, Enter or click to activate"
+    settings_subtitle = ""
     settings_auto_save = "Settings are saved automatically"
     settings_saved = "Settings saved"
     settings_language = "Language"
@@ -368,6 +392,30 @@ class CzechLanguage(EnglishLanguage):
     play_available = "K dispozici je místní, LAN a online hra přes server"
     campaign_unavailable = "Kampaň zatím není implementována"
 
+    counter_results_title = "Výsledky protibalíčků"
+    matchup_results_title = "Výsledky souboje"
+    results_small_sample = "Malý vzorek · jen orientační"
+    review_start_note = "Spuštění otevře běh v knihovně běhů."
+    help_button = "Jak číst"
+    help_title = "Jak číst výsledky"
+    help_counter = (
+        "Pruh úspěšnosti porovnává vybraný protibalíček s vaším balíčkem v zobrazených hrách, ne s celou populací.\n"
+        "Méně než 1 000 her je jen orientační.\n"
+        "Výběr nejlepšího z mnoha kandidátů mu lichotí: nejlepší kandidát nemusí vyhrávat i v nových hrách.\n"
+        "Hloubka běhu ukazuje, kolik tréninku a testování běh skutečně provedl."
+    )
+    help_matchup = (
+        "Každý pruh je jeden kontrolní bod: všechny hry odehrané v tu chvíli, se střídáním stran, aby žádný balíček nezačínal vždy první.\n"
+        "Zobrazené balíčky odpovídají aktuálnímu stavu v databázi, ne stavu při zahájení tréninku.\n"
+        "Souhrny učení jsou odhadnuty z nastavení. Hry v kontrolních bodech jsou nové testovací hry, ne učící.\n"
+        "Méně než 1 000 her na kontrolní bod je jen orientační."
+    )
+    help_evolution = (
+        "Skóre jsou relativní: porovnávají balíčky v rámci stejné generace. Nejsou to míry výher ani absolutní kvalita.\n"
+        "Dokončený běh ukazuje provedenou práci, ne že se balíčky zlepšily: soupeři se v každé generaci mění.\n"
+        "Dvojice je jedno utkání balíčku proti balíčku, ne jedna hra.\n"
+        "Stránka Karty počítá balíčky, které kartu obsahují, ne jak často byla vytažena nebo zahrána."
+    )
     local_title = "Místní hra"
     local_subtitle = "Vyberte balíčky a ovládání obou hráčů"
     local_player = "Hráč {number}"
@@ -555,15 +603,18 @@ class CzechLanguage(EnglishLanguage):
     training_pairing_queue = "Aktuální fronta dvojic balíčků"
     training_waiting_events = "Čekání na události trénování s časem…"
     training_not_reported = "Neuvedeno"
-    training_eta_note = "Odhad zbývajícího času se zobrazuje jen z čerstvých dat trénování."
+    training_eta_note = "Odhad se zobrazí, jakmile trénování ohlásí průběh."
     evolution_title = "Vývoj balíčků"
-    evolution_run_pulse = "průběh běhu"
+    evolution_run_pulse = "Přehled"
     evolution_completed_evidence = "DOSTUPNÁ DATA BĚHU"
-    evolution_generation_work = "PRÁCE GENERACÍ"
+    evolution_generation_work = "PRÁCE NA GENERACI"
+    evolution_col_generation = "Generace"
+    evolution_col_decks = "Balíčky"
+    evolution_col_distinct = "Různé"
+    evolution_col_pairings = "Dvojice"
     evolution_evidence_readiness = "PŘIPRAVENOST DAT"
-    evolution_read_correctly = "SPRÁVNÁ INTERPRETACE"
     evolution_outer_generations = "{done} / {total} vnějších generací"
-    evolution_pairings = "{count} pozorovaných vnějších dvojic · nejde o jednotlivé hry"
+    evolution_pairings = "Odehráno dvojic balíčků: {count}"
     evolution_genome_rows = "Řádky genomů"
     evolution_matchup_rows = "Řádky vnějších soubojů"
     evolution_compositions = "Složení balíčků"
@@ -576,13 +627,11 @@ class CzechLanguage(EnglishLanguage):
     evolution_not_streamed = "Není přenášeno pro každou dvojici"
     evolution_completed_run = "Dokončený běh DB {id}"
     evolution_partial_run = "Částečný běh DB {id} · {status}"
-    evolution_relative_note = "relativní data, nikoli absolutní kvalita"
-    evolution_interpretation = "Dokončení měří provedenou práci a rozsah dat. Nedokazuje zlepšení balíčků. Relativní fitness porovnává současníky, jejichž soupeři se v každé generaci měnili."
     evolution_navigation = "VÝVOJ BALÍČKŮ"
-    evolution_population = "Populace"
+    evolution_population = "Balíčky"
     evolution_matchups = "Souboje"
-    evolution_composition = "Složení"
-    evolution_research = "Výzkum"
+    evolution_composition = "Karty"
+    evolution_research = "Poznámky"
     training_about_counter_v1 = (
         "Vývoj protibalíčku v1",
         "Původní sestavovač balíčků NEAT hledá protibalíčky",
@@ -630,7 +679,7 @@ class CzechLanguage(EnglishLanguage):
     result_return = "Vraťte se kliknutím nebo Enterem do: {destination}"
 
     settings_title = "Nastavení"
-    settings_subtitle = "Upravte pomocí doleva/doprava, aktivujte Enterem nebo kliknutím"
+    settings_subtitle = ""
     settings_auto_save = "Nastavení se ukládá automaticky"
     settings_saved = "Nastavení uloženo"
     settings_language = "Jazyk"

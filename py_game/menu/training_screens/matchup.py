@@ -120,15 +120,6 @@ class MatchupScreen:
         )
         y += metrics.gap * 2
         y = self._draw_matchup_deck(panel, detail.deck_b, "B", y, color_b)
-        self._draw_wrapped_text(
-            "Compositions are current database records, not training-time snapshots.",
-            max(9, metrics.font_small - 4),
-            x,
-            y + metrics.gap,
-            width,
-            max_lines=2,
-            color=self.game.palette.muted,
-        )
 
     def _draw_matchup_checkpoint_row(self, panel, row, y, final=False):
         metrics = self.game.layout
@@ -213,16 +204,7 @@ class MatchupScreen:
             width,
             heading=True,
         )
-        y += metrics.font_normal
-        self.game.draw_text_left(
-            "Every percentage uses all games in that checkpoint.",
-            max(10, metrics.font_small - 2),
-            x,
-            y,
-            self.game.palette.muted,
-            width,
-        )
-        y += metrics.font_small + metrics.gap * 2
+        y += metrics.font_normal + metrics.gap * 2
         if not detail.summary_available:
             self.game.draw_text_left(
                 "Evaluation pending · no checkpoint summary yet",
@@ -312,16 +294,15 @@ class MatchupScreen:
                 self.game.draw_text_left(label, metrics.font_small, x, y, color, width)
                 y += metrics.font_normal
             if final.games < COMPARISON_TARGET:
-                self._draw_wrapped_text(
-                    "Exploratory sample · below 1,000-game comparison target",
-                    max(9, metrics.font_small - 4),
+                self.game.draw_text_left(
+                    self.tr("results_small_sample"),
+                    max(9, metrics.font_small - 3),
                     x,
                     y,
+                    self.game.palette.danger,
                     width,
-                    max_lines=2,
-                    color=self.game.palette.danger,
                 )
-                y += metrics.font_small * 2
+                y += metrics.font_normal
             baseline = next(
                 (row for row in detail.checkpoints if row.generation == 1 and row.valid),
                 None,
@@ -386,15 +367,6 @@ class MatchupScreen:
                 max(1, width * 42 // 100),
             )
             y += row_height
-        self._draw_wrapped_text(
-            "Learning totals are configuration-derived estimates. Checkpoint trials are fresh, seat-balanced games and are not learning games.",
-            label_size,
-            x,
-            y,
-            width,
-            max_lines=4,
-            color=self.game.palette.accent,
-        )
 
     def _draw_matchup_dashboard(self, telemetry, detail):
         self.draw_background()
@@ -407,8 +379,8 @@ class MatchupScreen:
             else ""
         )
         self.draw_title(
-            "Deck duel / checkpoint study",
-            f"Training Arena · {status}{progress}",
+            self.tr("matchup_results_title"),
+            f"{status.capitalize()}{progress}",
         )
         deck_rows = (
             len(detail.deck_a.cards) + len(detail.deck_b.cards) if detail else 2

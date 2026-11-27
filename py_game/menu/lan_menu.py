@@ -472,6 +472,16 @@ class LanMenu(Menu):
             self.host.close()
             self.host = None
 
+    def _subtitle(self):
+        subtitles = {
+            "root": "Host a match or join by IP address",
+            "join_setup": "Enter the host's LAN address and port",
+            "connecting": "This can take a few seconds",
+            "host_lobby": f"Hosting at {self.local_ip}:{self.host.port if self.host else self.game.settings.lan_port}",
+            "guest_lobby": f"Connected to {self.join_host}:{self.game.settings.lan_port}",
+        }
+        return subtitles.get(self.mode, "")
+
     def display_menu(self):
         self.run_display = True
         while self.run_display and self.game.running:
@@ -491,14 +501,7 @@ class LanMenu(Menu):
             if not self.run_display:
                 break
             self.draw_background()
-            subtitles = {
-                "root": "Host an authoritative match or join by IP address",
-                "join_setup": "Enter the host's LAN address and port",
-                "connecting": "The UI remains responsive while connecting",
-                "host_lobby": f"Hosting at {self.local_ip}:{self.host.port if self.host else self.game.settings.lan_port}",
-                "guest_lobby": f"Connected to {self.join_host}:{self.game.settings.lan_port}",
-            }
-            self.draw_title("LAN Match", subtitles.get(self.mode, ""))
+            self.draw_title("LAN Match", self._subtitle())
             self.draw_buttons()
             self.draw_message(self.message, self.message_color)
             self.blit_screen()

@@ -2,6 +2,7 @@ import pygame as pg
 from typing import TYPE_CHECKING
 
 from py_game.ui.layout import RectSpec
+from py_game.ui.text import wrap_text
 from py_game.ui.widgets import Button, TextInput
 
 if TYPE_CHECKING:
@@ -331,6 +332,40 @@ class Menu():
                 + index * row_height,
                 max_width=panel.width - self.game.layout.margin * 2,
             )
+
+    def show_notes(self, title, notes):
+        """Short wrapped notes, such as the "how to read" overlays; any key or click closes it."""
+        self.game.reset_keys()
+        while self.game.running:
+            self.begin_frame()
+            if self.game.BACK_KEY or self.game.START_KEY or self.game.mouse_clicked:
+                return
+            self.draw_notes_panel(title, notes)
+            self.blit_screen()
+
+    def draw_notes_panel(self, title: str, notes) -> None:
+        self.draw_background()
+        metrics = self.game.layout
+        panel = metrics.centered_panel(0.78, 0.74)
+        rect = pg.Rect(panel.x, panel.y, panel.width, panel.height)
+        pg.draw.rect(self.game.display, self.game.palette.panel, rect, border_radius=RADIUS_LG)
+        pg.draw.rect(self.game.display, self.game.palette.border, rect, BORDER, border_radius=RADIUS_LG)
+        self.game.draw_text(
+            title, metrics.font_large, panel.center[0], panel.y + metrics.margin + metrics.font_large // 2,
+            heading=True, max_width=panel.width - metrics.margin * 2,
+        )
+        font = pg.font.Font(self.game.font_name, metrics.font_normal)
+        bullet = metrics.font_normal
+        text_x = panel.x + metrics.margin + bullet
+        width = panel.width - metrics.margin * 2 - bullet
+        y = panel.y + metrics.margin * 2 + round(metrics.font_large * 1.3)
+        for note in notes:
+            for index, line in enumerate(wrap_text(font, note, width)):
+                if index == 0:
+                    self.game.draw_text_left("•", metrics.font_normal, panel.x + metrics.margin, y + font.get_linesize() // 2, self.game.palette.accent)
+                self.game.draw_text_left(line, metrics.font_normal, text_x, y + font.get_linesize() // 2, self.game.palette.text, width)
+                y += font.get_linesize()
+            y += metrics.gap
 
     def draw_cursor(self):
         self.game.draw_text("*", self.TEXT_LARGE, self.cursor_rect.x, self.cursor_rect.y + 5)

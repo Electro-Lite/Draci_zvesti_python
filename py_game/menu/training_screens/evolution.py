@@ -195,6 +195,8 @@ class EvolutionScreen:
         elif key.startswith("page:"):
             self.dashboard_page = int(key.split(":", 1)[1])
             self.dashboard_scroll = 0
+        elif key == "help":
+            self._show_help()
         elif key == "filter" and detail is not None:
             self._cycle_evolution_filter(detail)
         elif key == "adopt" and detail is not None:
@@ -482,8 +484,7 @@ class EvolutionScreen:
             panel = self._draw_dashboard_panel(layout.navigation, accent=self.game.palette.border)
             gap = max(3, self.game.layout.gap // 2)
             width = (panel.width - gap * 6) // 5
-            compact_labels = ("Pulse", "Decks", "Match", "Cards", "Study")
-            for index, label in enumerate(compact_labels):
+            for index, label in enumerate(self._dashboard_pages()):
                 rect = RectSpec(
                     panel.x + gap + index * (width + gap),
                     panel.y + self.game.layout.gap,
@@ -511,6 +512,7 @@ class EvolutionScreen:
             ("back", back_label),
             ("previous", self.tr("training_previous")),
             ("next", self.tr("training_next")),
+            ("help", self.tr("help_button")),
         ]
         if self.dashboard_page == 1:
             filter_name = (
@@ -559,18 +561,27 @@ class EvolutionScreen:
         self.dashboard_buttons.extend(footer_buttons)
         self.draw_buttons(footer_buttons)
 
+    def _overview_heights(self, detail):
+        """Heights of the overview page's hero, table row and limitations panels, so the scroll range matches what is drawn."""
+        metrics = self.game.layout
+        hero = max(165, metrics.margin * 3 + metrics.font_normal + metrics.font_large + metrics.font_small)
+        table = max(
+            300,
+            metrics.margin * 3 + metrics.font_normal * 2 + (len(detail.generations) + 1) * self._generation_row_pitch(),
+            metrics.margin * 2 + metrics.font_normal * 11,  # heading plus the five evidence rows
+        )
+        issues = max(100, metrics.font_normal * 2 + min(3, len(detail.issues)) * metrics.font_normal * 2) if detail.issues else 0
+        return hero, table, issues
+
+    def _generation_row_pitch(self):
+        return self.game.layout.font_small + 8
+
     def _draw_evolution_run_pulse(self, content, detail):
         metrics = self.game.layout
         x, width = content.x, content.width
         y = content.y
         first, final = detail.first_generation, detail.final_generation
-        hero_height = max(
-            165,
-            metrics.margin * 3
-            + metrics.font_normal
-            + metrics.font_large
-            + metrics.font_small,
-        )
+        hero_height, detail_height, issue_height = self._overview_heights(detail)
         hero = self._draw_dashboard_panel(
             RectSpec(x, y, width, hero_height), accent=self.game.palette.success
         )
@@ -589,21 +600,22 @@ class EvolutionScreen:
             hero.width - metrics.margin * 2,
         )
         y = hero.bottom + metrics.gap
-        detail_height = max(
-            300,
-            metrics.margin * 2 + metrics.font_normal * 2 + metrics.font_normal * 10,
-        )
         left, right = metrics.columns(RectSpec(x, y, width, detail_height), (0.53, 0.47))
         generation_panel = self._draw_dashboard_panel(left, accent=(105, 172, 225))
         self.game.draw_text_left(self.tr("evolution_generation_work"), metrics.font_normal, generation_panel.x + metrics.margin, generation_panel.y + metrics.margin, self.game.palette.text, generation_panel.width - metrics.margin * 2)
-        chart = pg.Rect(generation_panel.x + metrics.margin, generation_panel.y + metrics.margin + metrics.font_normal * 2, generation_panel.width - metrics.margin * 2, generation_panel.height - metrics.margin * 3 - metrics.font_normal * 2)
-        max_count = max((row.contenders for row in detail.generations), default=1)
-        if detail.generations:
-            slot = max(3, chart.width // len(detail.generations))
-            for index, row in enumerate(detail.generations):
-                height = round(chart.height * row.contenders / max_count)
-                bar = pg.Rect(chart.x + index * slot + 2, chart.bottom - height, max(2, slot - 4), height)
-                pg.draw.rect(self.game.display, (105, 172, 225), bar, border_radius=3)
+        table = pg.Rect(generation_panel.x + metrics.margin, generation_panel.y + metrics.margin + metrics.font_normal * 2, generation_panel.width - metrics.margin * 2, generation_panel.height - metrics.margin * 3 - metrics.font_normal * 2)
+        rows = detail.generations
+        headers = (self.tr("evolution_col_generation"), self.tr("evolution_col_decks"), self.tr("evolution_col_distinct"), self.tr("evolution_col_pairings"))
+        column_x = [table.x + table.width * share // 100 for share in (0, 25, 50, 75)]
+        column_width = table.width // 4 - 4
+        row_height = self._generation_row_pitch()
+        size = max(9, metrics.font_small - 1)
+        for label, cx in zip(headers, column_x):
+            self.game.draw_text_left(label, size, cx, table.y, self.game.palette.muted, column_width)
+        for index, row in enumerate(rows):
+            row_y = table.y + (index + 1) * row_height
+            for value, cx in zip((row.generation, row.contenders, row.exact_signatures, row.scored_pairings), column_x):
+                self.game.draw_text_left(f"{value:,}", size, cx, row_y, self.game.palette.text, column_width)
         evidence = self._draw_dashboard_panel(right, accent=self.game.palette.accent)
         self.game.draw_text_left(self.tr("evolution_evidence_readiness"), metrics.font_normal, evidence.x + metrics.margin, evidence.y + metrics.margin, self.game.palette.text, evidence.width - metrics.margin * 2)
         facts = (
@@ -622,24 +634,7 @@ class EvolutionScreen:
             self.game.draw_text_left(value, value_size, evidence.x + evidence.width // 2, fy, self.game.palette.text, half)
             fy += metrics.font_normal * 2
         y += detail_height + metrics.gap
-        guard = self._draw_dashboard_panel(RectSpec(x, y, width, 155), accent=self.game.palette.danger)
-        self.game.draw_text_left(self.tr("evolution_read_correctly"), metrics.font_normal, guard.x + metrics.margin, guard.y + metrics.margin, self.game.palette.text, guard.width - metrics.margin * 2)
-        self._draw_wrapped_text(
-            self.tr("evolution_interpretation"),
-            metrics.font_small,
-            guard.x + metrics.margin,
-            guard.y + metrics.margin + metrics.font_normal * 2,
-            guard.width - metrics.margin * 2,
-            max_lines=4,
-            color=self.game.palette.muted,
-        )
         if detail.issues:
-            y = guard.bottom + metrics.gap
-            issue_height = max(
-                100,
-                metrics.font_normal * 2
-                + min(3, len(detail.issues)) * metrics.font_normal * 2,
-            )
             issue_panel = self._draw_dashboard_panel(
                 RectSpec(x, y, width, issue_height),
                 accent=self.game.palette.danger,
@@ -668,8 +663,7 @@ class EvolutionScreen:
 
     def _draw_evolution_fitness_chart(self, panel, detail):
         metrics = self.game.layout
-        self.game.draw_text_left("RELATIVE FITNESS ENVELOPE", metrics.font_normal, panel.x + metrics.margin, panel.y + metrics.margin, self.game.palette.text, panel.width - metrics.margin * 2, heading=True)
-        self.game.draw_text_left("Generation-local score range · not absolute deck quality", max(9, metrics.font_small - 2), panel.x + metrics.margin, panel.y + metrics.margin + metrics.font_normal, self.game.palette.muted, panel.width - metrics.margin * 2)
+        self.game.draw_text_left("SCORE RANGE BY GENERATION", metrics.font_normal, panel.x + metrics.margin, panel.y + metrics.margin, self.game.palette.text, panel.width - metrics.margin * 2, heading=True)
         chart = pg.Rect(panel.x + metrics.margin, panel.y + metrics.margin + metrics.font_normal * 3, panel.width - metrics.margin * 2, panel.height - metrics.margin * 2 - metrics.font_normal * 3)
         rows = detail.generations
         if len(rows) < 2:
@@ -799,7 +793,7 @@ class EvolutionScreen:
         self.game.draw_text_left("LOCAL MATCHUPS", metrics.font_normal, x, y, self.game.palette.text, width, heading=True)
         y += metrics.font_normal
         self.game.draw_text_left(
-            f"Selected: {selected.name if selected else 'none'} · scores are deck-relative fitness, never win rates",
+            f"Selected: {selected.name if selected else 'none'}",
             metrics.font_small, x, y, self.game.palette.muted, width,
         )
         y += metrics.font_normal + metrics.gap
@@ -848,15 +842,10 @@ class EvolutionScreen:
             y += metrics.font_normal + 6
             bar = pg.Rect(x + width * 30 // 100, y - 8, width * 35 // 100, 6)
             self._draw_dashboard_bar(bar, final, self.game.palette.success if final >= first else self.game.palette.danger)
-        note_y = signals_panel.bottom - metrics.margin * 2
-        self.game.draw_text_left("Stored deck lists show composition presence—not draw, play, or ability-use frequency.", max(9, metrics.font_small - 2), x, note_y, self.game.palette.muted, width)
 
     def _draw_evolution_research(self, content, detail):
         metrics = self.game.layout
-        intro = self._draw_dashboard_panel(RectSpec(content.x, content.y, content.width, 150), accent=self.game.palette.accent)
-        self.game.draw_text_left("THE HONEST SPLIT", metrics.font_normal, intro.x + metrics.margin, intro.y + metrics.margin, self.game.palette.text, intro.width - metrics.margin * 2, heading=True)
-        self._draw_wrapped_text("The Arena keeps bounded, run-scoped evidence live. Controller-level, multi-seed, uncertainty, and causal analyses belong in cached notebooks or raw SQL.", metrics.font_small, intro.x + metrics.margin, intro.y + metrics.margin + metrics.font_normal * 2, intro.width - metrics.margin * 2, max_lines=4, color=self.game.palette.muted)
-        y = intro.bottom + metrics.gap
+        y = content.y
         columns = metrics.columns(RectSpec(content.x, y, content.width, 360), (0.34, 0.33, 0.33)) if content.width >= 850 else (
             RectSpec(content.x, y, content.width, 240),
             RectSpec(content.x, y + 250, content.width, 240),
@@ -884,19 +873,19 @@ class EvolutionScreen:
             return
         pages = self._dashboard_pages()
         self.dashboard_page %= len(pages)
-        title = pages[self.dashboard_page].lower()
+        title = pages[self.dashboard_page]
         completed = self._dashboard_results_are_completed()
         self.draw_title(
-            f"{self.tr('evolution_title')} / {self.tr('evolution_run_pulse') if self.dashboard_page == 0 else title}",
+            f"{self.tr('evolution_title')} · {title}",
             (
                 self.tr("evolution_completed_run", id=detail.training_id)
                 if completed
                 else self.tr("evolution_partial_run", id=detail.training_id, status=self._status_display_label(telemetry.status).upper())
-            )
-            + " · " + self.tr("evolution_relative_note"),
+            ),
         )
         compact = self.game.DISPLAY_W < 1050
-        pulse_height = 850 + (150 if detail.issues else 0)
+        hero, table, issues = self._overview_heights(detail)
+        pulse_height = hero + table + issues + self.game.layout.gap * (3 if issues else 2)
         heights = (pulse_height, 1180 if compact else 900, max(720, 150 + len(detail.deck_matchups(self.evolution_selected_deck_id)) * 45), max(760, len(detail.card_signals) * 46 + 110), 820 if compact else 560)
         layout = evolution_dashboard_layout(
             self.game.layout,
