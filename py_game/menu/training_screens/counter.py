@@ -13,6 +13,7 @@ from py_game.deck_adoption import AdoptableDeck
 from py_game.training_service import TrainingRunSummary
 from py_game.ui.layout import RectSpec
 from py_game.ui.counter_dashboard import counter_dashboard_layout
+from py_game.ui.stack import Stack
 from py_game.ui.widgets import Button
 from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_SM
 
@@ -225,68 +226,25 @@ class CounterScreen:
     ):
         panel = self._draw_dashboard_panel(spec, accent=accent)
         metrics = self.game.layout
-        x = panel.x + metrics.margin
-        width = panel.width - metrics.margin * 2
-        y = panel.y + metrics.margin
-        self.game.draw_text_left(
-            title,
-            max(15, metrics.font_normal - 3),
-            x,
-            y,
-            self.game.palette.text,
-            width,
-            heading=True,
-        )
-        y += metrics.font_normal
-        self.game.draw_text_left(
-            deck.name,
-            metrics.font_normal,
-            x,
-            y,
-            accent,
-            width,
-        )
-        y += metrics.font_normal
-        self.game.draw_text_left(
-            f"{deck.total_cards} cards · {deck.distinct_cards} distinct",
-            max(9, metrics.font_small - 3),
-            x,
-            y,
-            self.game.palette.muted,
-            width,
-        )
-        y += metrics.font_small
-        self.game.draw_text_left(
-            provenance,
-            max(9, metrics.font_small - 4),
-            x,
-            y,
-            self.game.palette.muted,
-            width,
-        )
-        y += metrics.font_small + metrics.gap * 2
+        palette = self.game.palette
+        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
+        stack.line(title, max(15, metrics.font_normal - 3), palette.text, heading=True)
+        stack.line(deck.name, metrics.font_normal, accent)
+        stack.line(f"{deck.total_cards} cards · {deck.distinct_cards} distinct", max(9, metrics.font_small - 3), palette.muted)
+        stack.line(provenance, max(9, metrics.font_small - 4), palette.muted)
+        stack.space(metrics.gap * 2)
         if not deck.cards:
-            self._draw_wrapped_text(
+            stack.wrapped(
                 "Saved composition is unavailable. No current database deck has been substituted.",
                 metrics.font_small,
-                x,
-                y,
-                width,
-                max_lines=3,
-                color=self.game.palette.danger,
+                palette.danger,
             )
-            y += metrics.font_small * 3 + metrics.gap
         else:
             row_height = max(24, metrics.font_small + 7)
             for card in deck.cards:
-                row = pg.Rect(x, y, width, row_height)
-                pg.draw.rect(
-                    self.game.display,
-                    self.game.palette.panel_alt,
-                    row,
-                    border_radius=RADIUS_SM,
-                )
-                color = self._counter_card_color(card.color, self.game.palette)
+                row = pg.Rect(stack.x, stack.y, stack.width, row_height)
+                pg.draw.rect(self.game.display, palette.panel_alt, row, border_radius=RADIUS_SM)
+                color = self._counter_card_color(card.color, palette)
                 pg.draw.rect(
                     self.game.display,
                     color,
@@ -298,7 +256,7 @@ class CounterScreen:
                     metrics.font_small,
                     row.x + metrics.gap,
                     row.centery,
-                    self.game.palette.text,
+                    palette.text,
                     max(1, row.width - metrics.gap * 5),
                 )
                 self.game.draw_text_left(
@@ -309,47 +267,25 @@ class CounterScreen:
                     color,
                     metrics.gap * 3,
                 )
-                y += row_height + max(4, metrics.gap // 2)
+                stack.space(row_height + max(4, metrics.gap // 2))
         if comparison:
-            y += metrics.gap
-            pg.draw.line(
-                self.game.display,
-                self.game.palette.border,
-                (x, y),
-                (panel.right - metrics.margin, y),
-            )
-            y += metrics.gap * 2
-            self.game.draw_text_left(
-                "COMPOSITION COMPARISON",
-                max(10, metrics.font_small - 2),
-                x,
-                y,
-                self.game.palette.accent,
-                width,
-            )
-            y += metrics.font_normal
+            stack.space()
+            stack.rule(palette.border)
+            stack.space()
+            stack.line("COMPOSITION COMPARISON", max(10, metrics.font_small - 2), palette.accent)
             for line in comparison:
-                self.game.draw_text_left(
-                    line,
-                    max(9, metrics.font_small - 3),
-                    x,
-                    y,
-                    self.game.palette.muted,
-                    width,
-                )
-                y += metrics.font_normal
+                stack.line(line, max(9, metrics.font_small - 3), palette.muted)
 
-    def _draw_counter_result_bar(self, panel, candidate, y):
+    def _draw_counter_result_bar(self, stack, candidate):
         metrics = self.game.layout
-        x = panel.x + metrics.margin
-        width = panel.width - metrics.margin * 2
+        palette = self.game.palette
         segments = counter_bar_segments(candidate)
         colors = {
-            "counter": self.game.palette.success,
+            "counter": palette.success,
             "draw": (176, 164, 146),
-            "subject": self.game.palette.danger,
+            "subject": palette.danger,
         }
-        bar = pg.Rect(x, y, width, max(22, metrics.target_height // 2))
+        bar = pg.Rect(stack.x, stack.y, stack.width, max(22, metrics.target_height // 2))
         cursor = bar.x
         for index, segment in enumerate(segments):
             segment_width = (
@@ -366,10 +302,11 @@ class CounterScreen:
                         max(9, metrics.font_small - 4),
                         segment_rect.centerx,
                         segment_rect.centery,
-                        self.game.palette.background,
+                        palette.background,
                     )
             cursor += segment_width
-        pg.draw.rect(self.game.display, self.game.palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
+        pg.draw.rect(self.game.display, palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
+        stack.y = bar.bottom
         external = [segment for segment in segments if not segment.inline_label]
         if external:
             labels = {
@@ -377,140 +314,55 @@ class CounterScreen:
                 "draw": "Draw",
                 "subject": "Selected deck",
             }
-            slot = width // len(external)
-            for index, segment in enumerate(external):
-                self.game.draw_text_left(
-                    f"{labels[segment.key]} {segment.ratio * 100:.1f}%",
-                    max(9, metrics.font_small - 4),
-                    x + index * slot,
-                    bar.bottom + metrics.font_small,
-                    colors[segment.key],
-                    slot,
-                )
-        return bar.bottom + (metrics.font_normal if external else metrics.gap)
+            stack.space(metrics.gap // 2)
+            stack.cells(
+                [(f"{labels[segment.key]} {segment.ratio * 100:.1f}%", colors[segment.key]) for segment in external],
+                max(9, metrics.font_small - 4),
+            )
 
     def _draw_counter_result_panel(
         self, spec, detail, selected, telemetry, run_identity
     ):
         panel = self._draw_dashboard_panel(spec, accent=self.game.palette.accent)
         metrics = self.game.layout
-        x = panel.x + metrics.margin
-        width = panel.width - metrics.margin * 2
-        y = panel.y + metrics.margin
-        self.game.draw_text_left(
-            "HEAD-TO-HEAD RESULT",
-            max(15, metrics.font_normal - 3),
-            x,
-            y,
-            self.game.palette.text,
-            width,
-            heading=True,
-        )
-        y += metrics.font_normal
-        self.game.draw_text_left(
-            f"Run · {run_identity}",
-            max(9, metrics.font_small - 4),
-            x,
-            y,
-            self.game.palette.muted,
-            width,
-        )
-        y += metrics.font_small + metrics.gap
+        palette = self.game.palette
+        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
+        stack.line("HEAD-TO-HEAD RESULT", max(15, metrics.font_normal - 3), palette.text, heading=True)
+        stack.line(f"Run · {run_identity}", max(9, metrics.font_small - 4), palette.muted)
+        stack.space()
         if selected is None:
-            self.game.draw_text_left(
-                "No counter decks evaluated yet",
-                metrics.font_normal,
-                x,
-                y,
-                self.game.palette.accent,
-                width,
-            )
-            y += metrics.font_normal
-            self._draw_wrapped_text(
+            stack.line("No counter decks evaluated yet", metrics.font_normal, palette.accent)
+            stack.wrapped(
                 "The first genuine candidate set appears after a counter generation completes.",
                 metrics.font_small,
-                x,
-                y,
-                width,
-                max_lines=3,
-                color=self.game.palette.muted,
+                palette.muted,
             )
-            y += metrics.font_small * 3 + metrics.gap
         elif not selected.valid:
-            self.game.draw_text_left(
-                selected.deck.name,
-                metrics.font_normal,
-                x,
-                y,
-                self.game.palette.text,
-                width,
-            )
-            y += metrics.font_normal
-            self._draw_wrapped_text(
-                f"Result unavailable: {selected.issue}",
-                metrics.font_small,
-                x,
-                y,
-                width,
-                max_lines=3,
-                color=self.game.palette.danger,
-            )
-            y += metrics.font_small * 3 + metrics.gap
+            stack.line(selected.deck.name, metrics.font_normal, palette.text)
+            stack.wrapped(f"Result unavailable: {selected.issue}", metrics.font_small, palette.danger)
         else:
             rate = selected.counter_win_rate
-            self.game.draw_text_left(
-                f"Counter win rate {rate * 100:.1f}% · vs {detail.subject.name}",
-                metrics.font_normal,
-                x,
-                y,
-                self.game.palette.accent,
-                width,
-            )
-            y += metrics.font_normal
-            self.game.draw_text_left(
+            stack.line(f"Counter win rate {rate * 100:.1f}% · vs {detail.subject.name}", metrics.font_normal, palette.accent)
+            stack.line(
                 f"{selected.deck.name} · {selected.games:,} seat-balanced games",
                 max(10, metrics.font_small - 2),
-                x,
-                y,
-                self.game.palette.muted,
-                width,
+                palette.muted,
             )
-            y += metrics.font_normal
             if selected.exploratory:
-                self.game.draw_text_left(
-                    self.tr("results_small_sample"),
-                    max(10, metrics.font_small - 2),
-                    x,
-                    y,
-                    self.game.palette.danger,
-                    width,
-                )
-                y += metrics.font_normal
-            self.game.draw_text_left(
+                stack.line(self.tr("results_small_sample"), max(10, metrics.font_small - 2), palette.danger)
+            stack.line(
                 f"Counter {selected.counter_wins}  ·  Draws {selected.draws}  ·  {detail.subject.name} {selected.subject_wins}",
                 max(9, metrics.font_small - 3),
-                x,
-                y,
-                self.game.palette.text,
-                width,
+                palette.text,
             )
-            y += metrics.font_normal
-            y = self._draw_counter_result_bar(panel, selected, y)
-            y += metrics.gap
-
-        pg.draw.line(
-            self.game.display,
-            self.game.palette.border,
-            (x, y),
-            (panel.right - metrics.margin, y),
-        )
-        y += metrics.gap * 2
+            stack.space(metrics.gap // 2)
+            self._draw_counter_result_bar(stack, selected)
+        stack.space()
+        stack.rule(palette.border)
+        stack.space()
         workload = detail.workload if detail is not None else None
-        self.game.draw_text_left(
-            "RUN DEPTH", metrics.font_normal, x, y, self.game.palette.text, width,
-            heading=True,
-        )
-        y += metrics.font_normal + metrics.gap
+        stack.line("RUN DEPTH", metrics.font_normal, palette.text, heading=True)
+        stack.space()
         if workload is None:
             return
         controller_games = workload.controller_population_size ** 2
@@ -544,40 +396,24 @@ class CounterScreen:
                 f"~{workload.completed_total_estimate:,} / ~{workload.planned_total_games:,}",
             ),
         )
-        label_size = max(9, metrics.font_small - 6)
-        value_size = max(10, metrics.font_small - 4)
-        row_height = max(22, metrics.font_small + 3)
         for label, value in facts:
-            self.game.draw_text_left(
-                label,
-                label_size,
-                x,
-                y,
-                self.game.palette.muted,
-                width * 38 // 100,
+            stack.row(
+                label, value,
+                max(9, metrics.font_small - 6), max(10, metrics.font_small - 4),
+                palette.muted, palette.text,
+                split=0.40, min_height=max(22, metrics.font_small + 3),
             )
-            self.game.draw_text_left(
-                value,
-                value_size,
-                x + width * 40 // 100,
-                y,
-                self.game.palette.text,
-                width * 60 // 100,
-            )
-            y += row_height
         pooled_total = (
             detail.pooled_counter_wins
             + detail.pooled_draws
             + detail.pooled_subject_wins
         )
         if pooled_total:
-            self.game.draw_text_left(
+            stack.space(metrics.gap // 2)
+            stack.line(
                 f"Pooled final population: counters {detail.pooled_counter_wins}, draws {detail.pooled_draws}, subject {detail.pooled_subject_wins}",
                 max(9, metrics.font_small - 5),
-                x,
-                y,
-                self.game.palette.muted,
-                width,
+                palette.muted,
             )
 
     def _draw_counter_candidates_panel(self, spec, detail, selected):

@@ -22,7 +22,9 @@ def matchup_dashboard_layout(
     metrics: LayoutMetrics,
     *,
     deck_rows: int,
+    deck_row_height: int,
     checkpoint_rows: int,
+    checkpoint_row_height: int,
     scroll: int = 0,
 ) -> MatchupDashboardLayout:
     """Return wide columns or compact stacked sections with one scroll axis."""
@@ -40,13 +42,12 @@ def matchup_dashboard_layout(
         metrics.width - metrics.margin * 2,
         footer_height,
     )
-    line_height = max(18, metrics.font_small + 3)
-    deck_height = max(550, 450 + max(2, deck_rows) * line_height) + metrics.margin
+    deck_height = max(550, 450 + max(2, deck_rows) * deck_row_height) + metrics.margin
     checkpoint_height = max(
         410,
-        90 + max(1, checkpoint_rows) * max(76, metrics.target_height + metrics.gap * 2) + 150,
+        90 + max(1, checkpoint_rows) * (checkpoint_row_height + metrics.gap) + 150,
     )
-    reading_height = max(560, 23 * line_height + metrics.gap * 5) + metrics.margin
+    reading_height = max(560, 23 * deck_row_height + metrics.gap * 5) + metrics.margin
     mode = "wide" if metrics.width >= 1050 else "compact"
     if mode == "wide":
         left, center, right = metrics.columns(viewport, (0.27, 0.46, 0.27))

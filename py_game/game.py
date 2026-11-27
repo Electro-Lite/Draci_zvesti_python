@@ -2224,6 +2224,10 @@ class Game():
                 font = self._text_font(fitted, heading)
         return font
 
+    def text_height(self, size, heading=False):
+        """Height of one line of text at ``size``, so screens can stack lines without guessing offsets."""
+        return self._text_font(size, heading).get_linesize()
+
     def draw_text(self, text, size, x, y, color=None, heading=False, max_width=None):
         value = str(text)
         font = self._fitted_font(value, size, max_width, heading)

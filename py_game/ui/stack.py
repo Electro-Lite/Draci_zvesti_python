@@ -1,0 +1,67 @@
+"""Place text lines top to bottom without hand-tuned pixel offsets.
+
+Screens used to move down with ``y += metrics.font_normal`` and similar sums,
+which collide or leave gaps as soon as two lines use different font sizes. A
+``Stack`` moves down by the measured height of each line's own font instead, so
+what has been drawn so far is simply ``stack.height``.
+"""
+
+from __future__ import annotations
+
+import pygame as pg
+
+from py_game.ui.text import wrap_text
+
+
+class Stack:
+    def __init__(self, game, x: int, y: int, width: int):
+        self.game = game
+        self.x = x
+        self.width = width
+        self.top = y
+        self.y = y  # top of the next line
+
+    @property
+    def height(self) -> int:
+        return self.y - self.top
+
+    def space(self, amount: int | None = None) -> None:
+        self.y += self.game.layout.gap if amount is None else amount
+
+    def line(self, text, size, color=None, *, heading=False, x=None, width=None) -> None:
+        height = self.game.text_height(size, heading)
+        self.game.draw_text_left(
+            text, size, self.x if x is None else x, self.y + height / 2,
+            color, self.width if width is None else width, heading,
+        )
+        self.y += height
+
+    def cells(self, items, size) -> None:
+        """One line split into equal columns; ``items`` are (text, color) pairs."""
+        height = self.game.text_height(size)
+        column = self.width // len(items)
+        for index, (text, color) in enumerate(items):
+            self.game.draw_text_left(
+                text, size, self.x + index * column, self.y + height / 2, color, column,
+            )
+        self.y += height
+
+    def row(self, label, value, label_size, value_size, label_color, value_color, split=0.58, min_height=0) -> None:
+        """A label with a value column that starts at ``split`` of the width; a row is never shorter than ``min_height``."""
+        height = max(self.game.text_height(label_size), self.game.text_height(value_size), min_height)
+        middle = self.y + height / 2
+        value_x = self.x + int(self.width * split)
+        self.game.draw_text_left(label, label_size, self.x, middle, label_color, value_x - self.x - self.game.layout.gap // 2)
+        self.game.draw_text_left(value, value_size, value_x, middle, value_color, self.x + self.width - value_x)
+        self.y += height
+
+    def wrapped(self, text, size, color, max_lines=3) -> None:
+        lines = wrap_text(self.game._text_font(size), text, self.width)
+        if len(lines) > max_lines:
+            lines = lines[:max_lines]
+            lines[-1] = lines[-1].rstrip(" .,;") + "…"
+        for line in lines:
+            self.line(line, size, color)
+
+    def rule(self, color) -> None:
+        pg.draw.line(self.game.display, color, (self.x, self.y), (self.x + self.width, self.y))

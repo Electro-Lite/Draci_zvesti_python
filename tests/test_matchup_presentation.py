@@ -174,7 +174,8 @@ class MatchupDashboardLayoutTests(unittest.TestCase):
     def test_wide_layout_uses_nonoverlapping_columns_and_scrolls_all_evidence(self):
         for size in ((1600, 900), (1280, 720)):
             layout = matchup_dashboard_layout(
-                LayoutMetrics.from_size(*size), deck_rows=24, checkpoint_rows=8
+                LayoutMetrics.from_size(*size),
+                deck_rows=24, deck_row_height=22, checkpoint_rows=8, checkpoint_row_height=84,
             )
             self.assertEqual(layout.mode, "wide")
             self.assertLessEqual(layout.decks.right, layout.checkpoints.x)
@@ -185,12 +186,14 @@ class MatchupDashboardLayoutTests(unittest.TestCase):
     def test_compact_layout_stacks_sections_and_reaches_the_last_section(self):
         metrics = LayoutMetrics.from_size(640, 480)
         initial = matchup_dashboard_layout(
-            metrics, deck_rows=12, checkpoint_rows=4
+            metrics, deck_rows=12, deck_row_height=22, checkpoint_rows=4, checkpoint_row_height=84
         )
         scrolled = matchup_dashboard_layout(
             metrics,
             deck_rows=12,
+            deck_row_height=22,
             checkpoint_rows=4,
+            checkpoint_row_height=84,
             scroll=initial.max_scroll,
         )
 

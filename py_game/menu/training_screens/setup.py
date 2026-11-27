@@ -9,6 +9,7 @@ import pygame as pg
 from neat_ai.training_plan import matchup_checkpoints
 from py_game.training_service import TrainingKind
 from py_game.ui.layout import RectSpec
+from py_game.ui.stack import Stack
 from py_game.ui.training_cockpit import training_cockpit_layout
 from py_game.ui.training_setup import presets_for, training_workload
 from py_game.ui.widgets import Button
@@ -703,17 +704,22 @@ class SetupScreen:
             max_width=layout.header.width,
         )
 
+    def _cockpit_heading(self, panel, title, size, inset=None):
+        """Draw a panel's heading at the shared top padding and return the stack below it."""
+        metrics = self.game.layout
+        inset = metrics.gap + 8 if inset is None else inset
+        stack = Stack(self.game, panel.x + inset, panel.y + metrics.gap, panel.width - inset * 2)
+        stack.line(title, size, self.game.palette.text, heading=True)
+        return stack
+
     def _draw_cockpit_rail(self, layout):
         rail = layout.panels["rail"]
         self._draw_cockpit_panel(rail, accent=(109, 169, 223))
-        self.game.draw_text_left(
+        self._cockpit_heading(
+            rail,
             self.tr("training_choose_mission") if layout.mode == "wide" else self.tr("training_mission"),
             max(13, self.game.layout.font_small),
-            rail.x + self.game.layout.gap,
-            rail.y + 20,
-            self.game.palette.text,
-            rail.width - self.game.layout.gap * 2,
-            heading=True,
+            inset=self.game.layout.gap,
         )
         self._draw_setup_button(
             "mission_counter",
@@ -758,15 +764,7 @@ class SetupScreen:
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
         x = panel.x + self.game.layout.gap + 8
         config_title = self.tr("training_configure", mission=self._mission_label(self.kind))
-        self.game.draw_text_left(
-            config_title,
-            max(15, self.game.layout.font_normal - 1),
-            x,
-            panel.y + 21,
-            self.game.palette.text,
-            panel.width - self.game.layout.gap * 2,
-            heading=True,
-        )
+        self._cockpit_heading(panel, config_title, max(15, self.game.layout.font_normal - 1))
         if self.kind == TrainingKind.DECK_BUILDER and layout.mode == "wide":
             self.game.draw_text_left(
                 "NEAT evolves a deck builder that constructs each candidate.",
@@ -809,7 +807,7 @@ class SetupScreen:
             if self.kind == TrainingKind.MATCHUP_EVALUATION
             else self.tr("training_workload")
         )
-        self.game.draw_text_left(title, max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24, heading=True)
+        stack = self._cockpit_heading(panel, title, max(15, self.game.layout.font_normal - 1))
         workload = training_workload(validation.request) if validation.request else None
         if self.kind in COUNTER_KINDS:
             if layout.mode == "wide":
@@ -846,41 +844,26 @@ class SetupScreen:
                 self.game.draw_text_left(workload.headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
         else:
             if workload:
-                self.game.draw_text_left(workload.headline, max(15, self.game.layout.font_normal - 1), x, panel.y + 65, self.game.palette.accent, panel.width - 30)
-                for index, detail in enumerate(workload.details[:3]):
-                    self.game.draw_text_left(detail, max(10, self.game.layout.font_small - 3), x, panel.y + 94 + index * 22, self.game.palette.muted, panel.width - 30)
+                stack.line(workload.headline, max(15, self.game.layout.font_normal - 1), self.game.palette.accent)
+                for detail in workload.details[:3]:
+                    stack.line(detail, max(10, self.game.layout.font_small - 3), self.game.palette.muted)
             else:
-                self.game.draw_text_left("Correct the highlighted settings to calculate workload", self.game.layout.font_small, x, panel.y + 68, self.game.palette.danger, panel.width - 30)
-        ready = validation.valid and self.setup_edit_key is None
-        status = (
-            self.tr("training_ready_review")
-            if ready
-            else "Finish editing to review"
-            if validation.valid
-            else f"Fix {len(validation.errors)} setting(s)"
-        )
-        color = self.game.palette.success if ready else self.game.palette.danger
-        self.game.draw_text_left(status, max(11, self.game.layout.font_small - 2), x, panel.bottom - 18, color, panel.width - 30)
+                stack.line("Correct the highlighted settings to calculate workload", self.game.layout.font_small, self.game.palette.danger)
 
     def _draw_cockpit_summary(self, layout, validation):
         panel = layout.panels["summary"]
-        self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
-        x = panel.x + self.game.layout.gap + 8
-        self.game.draw_text_left(self.tr("training_run_summary"), max(15, self.game.layout.font_normal - 1), x, panel.y + 22, self.game.palette.text, panel.width - 24, heading=True)
-        y = panel.y + 52
-        row_gap = max(
-            47 if layout.mode == "wide" else 40,
-            self.game.layout.font_normal + self.game.layout.font_small + 10,
-        )
+        metrics = self.game.layout
+        palette = self.game.palette
+        self._draw_cockpit_panel(panel, accent=palette.accent)
+        stack = self._cockpit_heading(panel, self.tr("training_run_summary"), max(15, metrics.font_normal - 1))
+        stack.space()
         for label, value in self._summary_rows(validation.request):
-            row_width = panel.width - 24
             shown_value = str(value or self.tr("training_available"))
-            label_size = self._fitted_text_size(label, max(9, self.game.layout.font_small - 5), row_width, minimum=6)
-            value_size = self._fitted_text_size(shown_value, max(12, self.game.layout.font_normal - 3), row_width, minimum=7)
-            self.game.draw_text_left(label, label_size, x, y, self.game.palette.muted, row_width)
-            value_offset = max(18, label_size // 2 + value_size // 2 + 2)
-            self.game.draw_text_left(shown_value, value_size, x, y + value_offset, self.game.palette.text, row_width)
-            y += row_gap
+            label_size = self._fitted_text_size(label, max(9, metrics.font_small - 5), stack.width, minimum=6)
+            value_size = self._fitted_text_size(shown_value, max(12, metrics.font_normal - 3), stack.width, minimum=7)
+            stack.line(label, label_size, palette.muted)
+            stack.line(shown_value, value_size, palette.text)
+            stack.space(metrics.gap // 2)
         ready = validation.valid and self.setup_edit_key is None
         status_text = (
             self.tr("training_ready_review_upper")
@@ -889,11 +872,9 @@ class SetupScreen:
             if validation.valid
             else f"FIX {len(validation.errors)} SETTINGS"
         )
-        status_color = self.game.palette.success if ready else self.game.palette.danger
-        status_y = min(panel.bottom - 84, y + 4)
-        self.game.draw_text_left(status_text, max(11, self.game.layout.font_small - 2), x, status_y, status_color, panel.width - 24)
+        stack.line(status_text, max(11, metrics.font_small - 2), palette.success if ready else palette.danger)
         if validation.errors:
-            self.game.draw_text_left(next(iter(validation.errors.values())), max(9, self.game.layout.font_small - 5), x, status_y + 20, self.game.palette.muted, panel.width - 24)
+            stack.line(next(iter(validation.errors.values())), max(9, metrics.font_small - 5), palette.muted)
 
     def _draw_cockpit_actions(self, layout, validation):
         if layout.mode == "compact":
