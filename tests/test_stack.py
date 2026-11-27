@@ -14,6 +14,7 @@ class StackTests(unittest.TestCase):
     def setUp(self):
         pg.font.init()
         self.drawn = []  # (text, size, x, centre_y)
+        self.painted = []  # rectangles handed to Stack.block painters
         font = lambda size, heading=False: pg.font.Font(None, size)
         self.game = SimpleNamespace(
             layout=LayoutMetrics.from_size(1280, 720),
@@ -75,6 +76,32 @@ class StackTests(unittest.TestCase):
         stack = Stack(self.game, 0, 0, 300)
         stack.wrapped("short note", 20, None, max_lines=3)
         self.assertEqual([text for text, *_ in self.drawn], ["short note"])
+
+    def test_a_measuring_stack_moves_like_a_drawing_one_but_draws_nothing(self):
+        def fill(stack):
+            stack.line("title", 30, None, heading=True)
+            stack.space()
+            stack.cells((("a", None), ("b", None)), 14)
+            stack.row("label", "value", 12, 18, None, None, min_height=30)
+            stack.wrapped("one two three four five six seven eight", 20, None, max_lines=2)
+            stack.block(25, lambda rect: self.painted.append(rect))
+            stack.rule((90, 90, 90))
+
+        measuring = Stack(self.game, 0, 0, 120, drawing=False)
+        fill(measuring)
+        self.assertEqual((self.drawn, self.painted), ([], []))
+
+        drawing = Stack(self.game, 0, 0, 120)
+        fill(drawing)
+        self.assertEqual(measuring.height, drawing.height)
+        self.assertTrue(self.drawn and self.painted)
+
+    def test_block_hands_its_rectangle_to_the_painter(self):
+        stack = Stack(self.game, 10, 40, 200)
+        stack.line("a", 20)
+        stack.block(30, lambda rect: self.painted.append(tuple(rect)))
+        self.assertEqual(self.painted, [(10, 40 + self.height(20), 200, 30)])
+        self.assertEqual(stack.height, self.height(20) + 30)
 
 
 if __name__ == "__main__":

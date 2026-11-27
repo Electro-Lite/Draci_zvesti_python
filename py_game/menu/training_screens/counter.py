@@ -13,7 +13,6 @@ from py_game.deck_adoption import AdoptableDeck
 from py_game.training_service import TrainingRunSummary
 from py_game.ui.layout import RectSpec
 from py_game.ui.counter_dashboard import counter_dashboard_layout
-from py_game.ui.stack import Stack
 from py_game.ui.widgets import Button
 from py_game.theme import BORDER_HAIRLINE, BORDER_SELECTED, RADIUS_SM, RADIUS_TRACK
 
@@ -214,20 +213,9 @@ class CounterScreen:
             self.counter_candidate_key = selected.key
         return selected
 
-    def _draw_counter_deck_panel(
-        self,
-        spec,
-        *,
-        title,
-        deck,
-        accent,
-        provenance,
-        comparison=(),
-    ):
-        panel = self._draw_dashboard_panel(spec, accent=accent)
+    def _counter_deck_content(self, stack, *, title, deck, accent, provenance, comparison=()):
         metrics = self.game.layout
         palette = self.game.palette
-        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line(title, max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(deck.name, metrics.font_normal, accent)
         stack.line(f"{deck.total_cards} cards · {deck.distinct_cards} distinct", metrics.font_caption, palette.muted)
@@ -240,34 +228,12 @@ class CounterScreen:
                 palette.danger,
             )
         else:
-            row_height = max(24, metrics.font_small + 7)
             for card in deck.cards:
-                row = pg.Rect(stack.x, stack.y, stack.width, row_height)
-                pg.draw.rect(self.game.display, palette.panel_alt, row, border_radius=RADIUS_SM)
-                color = self._counter_card_color(card.color, palette)
-                pg.draw.rect(
-                    self.game.display,
-                    color,
-                    (row.x, row.y, max(5, metrics.gap // 2), row.height),
-                    border_radius=RADIUS_SM,
+                stack.block(
+                    max(24, metrics.font_small + 7),
+                    lambda row, card=card: self._draw_counter_card_chip(row, card),
                 )
-                self.game.draw_text_left(
-                    card.name,
-                    metrics.font_small,
-                    row.x + metrics.gap,
-                    row.centery,
-                    palette.text,
-                    max(1, row.width - metrics.gap * 5),
-                )
-                self.game.draw_text_left(
-                    f"×{card.copies}",
-                    metrics.font_small,
-                    row.right - metrics.gap * 3,
-                    row.centery,
-                    color,
-                    metrics.gap * 3,
-                )
-                stack.space(row_height + max(4, metrics.gap // 2))
+                stack.space(max(4, metrics.gap // 2))
         if comparison:
             stack.space()
             stack.rule(palette.border)
@@ -276,7 +242,39 @@ class CounterScreen:
             for line in comparison:
                 stack.line(line, metrics.font_caption, palette.muted)
 
-    def _draw_counter_result_bar(self, stack, candidate):
+    def _draw_counter_card_chip(self, row, card):
+        metrics = self.game.layout
+        palette = self.game.palette
+        pg.draw.rect(self.game.display, palette.panel_alt, row, border_radius=RADIUS_SM)
+        color = self._counter_card_color(card.color, palette)
+        pg.draw.rect(
+            self.game.display,
+            color,
+            (row.x, row.y, max(5, metrics.gap // 2), row.height),
+            border_radius=RADIUS_SM,
+        )
+        self.game.draw_text_left(
+            card.name,
+            metrics.font_small,
+            row.x + metrics.gap,
+            row.centery,
+            palette.text,
+            max(1, row.width - metrics.gap * 5),
+        )
+        self.game.draw_text_left(
+            f"×{card.copies}",
+            metrics.font_small,
+            row.right - metrics.gap * 3,
+            row.centery,
+            color,
+            metrics.gap * 3,
+        )
+
+    def _draw_counter_deck_panel(self, spec, **content):
+        panel = self._draw_dashboard_panel(spec, accent=content["accent"])
+        self._counter_deck_content(self._panel_stack(panel), **content)
+
+    def _counter_result_bar(self, stack, candidate):
         metrics = self.game.layout
         palette = self.game.palette
         segments = counter_bar_segments(candidate)
@@ -285,28 +283,10 @@ class CounterScreen:
             "draw": palette.neutral,
             "subject": palette.danger,
         }
-        bar = pg.Rect(stack.x, stack.y, stack.width, max(22, metrics.target_height // 2))
-        cursor = bar.x
-        for index, segment in enumerate(segments):
-            segment_width = (
-                bar.right - cursor
-                if index == len(segments) - 1
-                else round(bar.width * segment.ratio)
-            )
-            if segment_width > 0:
-                segment_rect = pg.Rect(cursor, bar.y, segment_width, bar.height)
-                pg.draw.rect(self.game.display, colors[segment.key], segment_rect)
-                if segment.inline_label:
-                    self.game.draw_text(
-                        f"{segment.ratio * 100:.1f}%",
-                        metrics.font_caption,
-                        segment_rect.centerx,
-                        segment_rect.centery,
-                        palette.background,
-                    )
-            cursor += segment_width
-        pg.draw.rect(self.game.display, palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
-        stack.y = bar.bottom
+        stack.block(
+            max(22, metrics.target_height // 2),
+            lambda bar: self._draw_counter_bar(bar, segments, colors),
+        )
         external = [segment for segment in segments if not segment.inline_label]
         if external:
             labels = {
@@ -320,13 +300,32 @@ class CounterScreen:
                 metrics.font_caption,
             )
 
-    def _draw_counter_result_panel(
-        self, spec, detail, selected, telemetry, run_identity
-    ):
-        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.accent)
+    def _draw_counter_bar(self, bar, segments, colors):
+        palette = self.game.palette
+        cursor = bar.x
+        for index, segment in enumerate(segments):
+            segment_width = (
+                bar.right - cursor
+                if index == len(segments) - 1
+                else round(bar.width * segment.ratio)
+            )
+            if segment_width > 0:
+                segment_rect = pg.Rect(cursor, bar.y, segment_width, bar.height)
+                pg.draw.rect(self.game.display, colors[segment.key], segment_rect)
+                if segment.inline_label:
+                    self.game.draw_text(
+                        f"{segment.ratio * 100:.1f}%",
+                        self.game.layout.font_caption,
+                        segment_rect.centerx,
+                        segment_rect.centery,
+                        palette.background,
+                    )
+            cursor += segment_width
+        pg.draw.rect(self.game.display, palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
+
+    def _counter_result_content(self, stack, detail, selected, run_identity):
         metrics = self.game.layout
         palette = self.game.palette
-        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line("HEAD-TO-HEAD RESULT", max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(f"Run · {run_identity}", metrics.font_caption, palette.muted)
         stack.space()
@@ -356,11 +355,11 @@ class CounterScreen:
                 palette.text,
             )
             stack.space(metrics.gap // 2)
-            self._draw_counter_result_bar(stack, selected)
+            self._counter_result_bar(stack, selected)
         stack.space()
         stack.rule(palette.border)
         stack.space()
-        workload = detail.workload if detail is not None else None
+        workload = detail.workload
         stack.line("RUN DEPTH", metrics.font_normal, palette.text, heading=True)
         stack.space()
         if workload is None:
@@ -415,6 +414,10 @@ class CounterScreen:
                 metrics.font_caption,
                 palette.muted,
             )
+
+    def _draw_counter_result_panel(self, spec, detail, selected, run_identity):
+        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.accent)
+        self._counter_result_content(self._panel_stack(panel), detail, selected, run_identity)
 
     def _draw_counter_candidates_panel(self, spec, detail, selected):
         panel = self._draw_dashboard_panel(spec, accent=self.game.palette.success)
@@ -543,12 +546,46 @@ class CounterScreen:
                 or getattr(item, "job_id", "Training run")
             )
         selected = self._counter_selected(detail)
-        subject_rows = len(detail.subject.cards) if detail else 1
-        counter_rows = len(selected.deck.cards) if selected else 1
+        if detail is not None:
+            absent = (
+                max(0, detail.subject.total_cards - selected.shared_cards)
+                if selected is not None
+                else detail.subject.total_cards
+            )
+            comparison = (
+                (
+                    f"Shares {selected.shared_cards} card copies",
+                    f"{absent} selected-deck copies absent",
+                )
+                if selected is not None
+                else ("No evaluated counter is available for comparison",)
+            )
+            counter_deck = (
+                selected.deck
+                if selected is not None
+                else CounterDeckSnapshot("", "No counter selected", ())
+            )
+            subject_panel = dict(
+                title="YOUR SELECTED DECK",
+                deck=detail.subject,
+                accent=self.game.palette.info,
+                provenance="saved training snapshot",
+                comparison=comparison,
+            )
+            counter_panel = dict(
+                title="SELECTED COUNTER",
+                deck=counter_deck,
+                accent=self.game.palette.accent,
+                provenance="generated snapshot",
+            )
+            contents = {
+                "subject": lambda width: self._measured_height(self._counter_deck_content, width, **subject_panel),
+                "result": lambda width: self._measured_height(self._counter_result_content, width, detail, selected, run_identity),
+                "counter": lambda width: self._measured_height(self._counter_deck_content, width, **counter_panel),
+            }
         layout = counter_dashboard_layout(
             self.game.layout,
-            subject_rows=subject_rows,
-            counter_rows=counter_rows,
+            measure=lambda name, width: contents[name](width) if detail is not None else 0,
             scroll=self.dashboard_scroll,
         )
         self.dashboard_max_scroll = layout.max_scroll
@@ -564,45 +601,10 @@ class CounterScreen:
         if detail is None:
             self._draw_empty_insights(layout.viewport, "Loading counter evidence…")
         else:
-            absent = (
-                max(0, detail.subject.total_cards - selected.shared_cards)
-                if selected is not None
-                else detail.subject.total_cards
-            )
-            comparison = (
-                (
-                    f"Shares {selected.shared_cards} card copies",
-                    f"{absent} selected-deck copies absent",
-                )
-                if selected is not None
-                else ("No evaluated counter is available for comparison",)
-            )
-            self._draw_counter_deck_panel(
-                layout.subject,
-                title="YOUR SELECTED DECK",
-                deck=detail.subject,
-                accent=self.game.palette.info,
-                provenance="saved training snapshot",
-                comparison=comparison,
-            )
-            self._draw_counter_result_panel(
-                layout.result, detail, selected, telemetry, run_identity
-            )
-            self._draw_counter_candidates_panel(
-                layout.candidates, detail, selected
-            )
-            counter_deck = (
-                selected.deck
-                if selected is not None
-                else CounterDeckSnapshot("", "No counter selected", ())
-            )
-            self._draw_counter_deck_panel(
-                layout.counter,
-                title="SELECTED COUNTER",
-                deck=counter_deck,
-                accent=self.game.palette.accent,
-                provenance="generated snapshot",
-            )
+            self._draw_counter_deck_panel(layout.subject, **subject_panel)
+            self._draw_counter_result_panel(layout.result, detail, selected, run_identity)
+            self._draw_counter_candidates_panel(layout.candidates, detail, selected)
+            self._draw_counter_deck_panel(layout.counter, **counter_panel)
         self.game.display.set_clip(None)
         self._draw_dashboard_scrollbar(layout.viewport)
         self._draw_mission_footer(

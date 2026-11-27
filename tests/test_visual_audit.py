@@ -36,6 +36,32 @@ class FindIssuesTests(unittest.TestCase):
         )
         self.assertEqual(kinds, {"offscreen", "truncated", "shrunk"})
 
+    def test_text_under_a_later_large_panel_is_not_on_screen(self):
+        under = [("Behind", pg.Rect(20, 20, 150, 20)), ("Other", pg.Rect(30, 24, 150, 20))]
+        dialog = pg.Rect(10, 10, 300, 200)
+        issues = lambda filled: {i[0] for i in visual_audit.find_issues(self.SIZE, under, [], [], filled)}
+        self.assertEqual(issues([(2, 0, dialog)]), set())
+        # a panel drawn first does not hide the text drawn on it
+        self.assertIn("overlap", issues([(0, 0, dialog)]))
+        # a small box hides nothing
+        self.assertIn("overlap", issues([(2, 0, pg.Rect(10, 10, 40, 30))]))
+
+    def test_page_text_half_under_a_dialog_does_not_overlap_the_dialog_text(self):
+        page = ("Page button", pg.Rect(60, 100, 120, 20))  # sticks out left of the dialog
+        dialog_text = ("Seed set", pg.Rect(100, 100, 120, 20))
+        dialog = pg.Rect(90, 10, 300, 280)
+        found = lambda filled: {i[0] for i in visual_audit.find_issues(self.SIZE, [page, dialog_text], [], [], filled)}
+        self.assertIn("overlap", found([]))
+        self.assertEqual(found([(1, 0, dialog)]), set())
+
+    def test_boxes_under_a_later_large_panel_cannot_make_its_text_spill(self):
+        page_button = pg.Rect(300, 200, 60, 30)  # drawn before the dialog, under the title
+        title = [("Dialog title", pg.Rect(310, 205, 80, 20))]
+        dialog = pg.Rect(10, 10, 380, 280)
+        spill = lambda filled: "spill" in {i[0] for i in visual_audit.find_issues(self.SIZE, title, [page_button], [], filled)}
+        self.assertTrue(spill([]))
+        self.assertFalse(spill([(0, 1, dialog)]))
+
     def test_new_issues_lists_only_what_the_baseline_lacked(self):
         old = {"language": "en", "size": [800, 600], "screen": "_main", "kind": "spill", "text": "a"}
         fresh = dict(old, text="b")

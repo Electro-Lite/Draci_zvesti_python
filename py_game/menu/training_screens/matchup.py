@@ -37,11 +37,9 @@ class MatchupScreen:
             )
         stack.space()
 
-    def _draw_matchup_decks_panel(self, spec, detail, run_identity):
-        panel = self._draw_dashboard_panel(spec, accent=self._matchup_side_colors()[0])
+    def _matchup_decks_content(self, stack, detail, run_identity):
         metrics = self.game.layout
         palette = self.game.palette
-        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line("THE TWO FIXED DECKS", max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(run_identity, metrics.font_caption, palette.muted)
         stack.space()
@@ -51,9 +49,9 @@ class MatchupScreen:
         stack.space()
         self._draw_matchup_deck(stack, detail.deck_b, "B", color_b)
 
-    def _deck_row_height(self):
-        """Height of one card line in the deck lists."""
-        return self.game.text_height(self.game.layout.font_small)
+    def _draw_matchup_decks_panel(self, spec, detail, run_identity):
+        panel = self._draw_dashboard_panel(spec, accent=self._matchup_side_colors()[0])
+        self._matchup_decks_content(self._panel_stack(panel), detail, run_identity)
 
     def _checkpoint_row_height(self):
         """Height of one checkpoint card: its title, the three counts and the outcome bar."""
@@ -71,14 +69,10 @@ class MatchupScreen:
     def _checkpoint_bar_height(self):
         return max(10, self.game.layout.target_height // 4)
 
-    def _draw_matchup_checkpoint_row(self, panel, row, y, final=False):
+    def _draw_matchup_checkpoint_card(self, rect, row, final):
         metrics = self.game.layout
         palette = self.game.palette
         color_a, color_b, draw_color = self._matchup_side_colors()
-        rect = pg.Rect(
-            panel.x + metrics.margin, y,
-            panel.width - metrics.margin * 2, self._checkpoint_row_height(),
-        )
         pg.draw.rect(self.game.display, palette.panel_alt, rect, border_radius=RADIUS)
         pg.draw.rect(
             self.game.display,
@@ -91,7 +85,7 @@ class MatchupScreen:
         stack.line(f"Gen {row.generation} · {row.games} games", metrics.font_small, palette.text)
         if not row.valid:
             stack.line(row.issue, self._checkpoint_label_size(), palette.danger)
-            return rect.bottom + metrics.gap
+            return
         rates = row.rates
         stack.cells(
             (
@@ -113,13 +107,10 @@ class MatchupScreen:
                 )
             cursor += segment_width
         pg.draw.rect(self.game.display, palette.border, bar, BORDER_HAIRLINE, border_radius=RADIUS_SM)
-        return rect.bottom + metrics.gap
 
-    def _draw_matchup_checkpoints_panel(self, spec, detail):
-        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.accent)
+    def _matchup_checkpoints_content(self, stack, detail):
         metrics = self.game.layout
         palette = self.game.palette
-        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         stack.line("SEAT-BALANCED CHECKPOINT OUTCOMES", max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.space(metrics.gap * 2)
         if not detail.summary_available:
@@ -128,27 +119,26 @@ class MatchupScreen:
         if not detail.checkpoints:
             stack.line("No readable checkpoint evidence", metrics.font_small, palette.danger)
             return
-        y = stack.y
         for row in detail.checkpoints:
-            y = self._draw_matchup_checkpoint_row(
-                panel,
-                row,
-                y,
-                final=(row is detail.final_checkpoint),
+            stack.block(
+                self._checkpoint_row_height(),
+                lambda rect, row=row: self._draw_matchup_checkpoint_card(rect, row, row is detail.final_checkpoint),
             )
+            stack.space()
         if detail.next_checkpoint_generation is not None:
-            stack.y = y
             stack.line(
                 f"Next planned checkpoint: generation {detail.next_checkpoint_generation} · pending",
                 self._checkpoint_label_size(),
                 palette.accent,
             )
 
-    def _draw_matchup_reading_panel(self, spec, detail, telemetry):
-        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.success)
+    def _draw_matchup_checkpoints_panel(self, spec, detail):
+        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.accent)
+        self._matchup_checkpoints_content(self._panel_stack(panel), detail)
+
+    def _matchup_reading_content(self, stack, detail):
         metrics = self.game.layout
         palette = self.game.palette
-        stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
         color_a, color_b, draw_color = self._matchup_side_colors()
         stack.line("FINAL READING", metrics.font_normal, palette.text, heading=True)
         stack.space()
@@ -206,6 +196,10 @@ class MatchupScreen:
                 split=0.58, min_height=max(22, metrics.font_small + 3),
             )
 
+    def _draw_matchup_reading_panel(self, spec, detail):
+        panel = self._draw_dashboard_panel(spec, accent=self.game.palette.success)
+        self._matchup_reading_content(self._panel_stack(panel), detail)
+
     def _draw_matchup_dashboard(self, telemetry, detail):
         self.draw_background()
         item = self.dashboard_item
@@ -220,16 +214,14 @@ class MatchupScreen:
             self.tr("matchup_results_title"),
             f"{status.capitalize()}{progress}",
         )
-        deck_rows = (
-            len(detail.deck_a.cards) + len(detail.deck_b.cards) if detail else 2
-        )
-        checkpoint_rows = len(detail.checkpoints) if detail else 1
+        contents = {
+            "decks": lambda width: self._measured_height(self._matchup_decks_content, width, detail, run_identity),
+            "checkpoints": lambda width: self._measured_height(self._matchup_checkpoints_content, width, detail),
+            "reading": lambda width: self._measured_height(self._matchup_reading_content, width, detail),
+        }
         layout = matchup_dashboard_layout(
             self.game.layout,
-            deck_rows=deck_rows,
-            deck_row_height=self._deck_row_height(),
-            checkpoint_rows=checkpoint_rows,
-            checkpoint_row_height=self._checkpoint_row_height(),
+            measure=lambda name, width: contents[name](width) if detail is not None else 0,
             scroll=self.dashboard_scroll,
         )
         self.dashboard_max_scroll = layout.max_scroll
@@ -247,7 +239,7 @@ class MatchupScreen:
         else:
             self._draw_matchup_decks_panel(layout.decks, detail, run_identity)
             self._draw_matchup_checkpoints_panel(layout.checkpoints, detail)
-            self._draw_matchup_reading_panel(layout.reading, detail, telemetry)
+            self._draw_matchup_reading_panel(layout.reading, detail)
         self.game.display.set_clip(None)
         self._draw_dashboard_scrollbar(layout.viewport)
         self._draw_mission_footer(layout.footer)

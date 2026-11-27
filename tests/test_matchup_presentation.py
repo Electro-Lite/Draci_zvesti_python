@@ -171,11 +171,15 @@ class MatchupPresentationTests(unittest.TestCase):
 
 
 class MatchupDashboardLayoutTests(unittest.TestCase):
+    @staticmethod
+    def _measure(decks=600, checkpoints=700, reading=650):
+        heights = {"decks": decks, "checkpoints": checkpoints, "reading": reading}
+        return lambda name, width: heights[name]
+
     def test_wide_layout_uses_nonoverlapping_columns_and_scrolls_all_evidence(self):
         for size in ((1600, 900), (1280, 720)):
             layout = matchup_dashboard_layout(
-                LayoutMetrics.from_size(*size),
-                deck_rows=24, deck_row_height=22, checkpoint_rows=8, checkpoint_row_height=84,
+                LayoutMetrics.from_size(*size), measure=self._measure(decks=1200)
             )
             self.assertEqual(layout.mode, "wide")
             self.assertLessEqual(layout.decks.right, layout.checkpoints.x)
@@ -183,18 +187,25 @@ class MatchupDashboardLayoutTests(unittest.TestCase):
             self.assertLessEqual(layout.viewport.bottom, layout.footer.y)
             self.assertGreater(layout.max_scroll, 0)
 
+    def test_wide_columns_share_the_height_of_the_tallest_panel(self):
+        layout = matchup_dashboard_layout(
+            LayoutMetrics.from_size(1280, 720), measure=self._measure(checkpoints=1500)
+        )
+        self.assertEqual({layout.decks.height, layout.checkpoints.height, layout.reading.height}, {1500})
+        self.assertEqual(layout.max_scroll, 1500 - layout.viewport.height)
+
+    def test_short_content_still_fills_the_window(self):
+        layout = matchup_dashboard_layout(
+            LayoutMetrics.from_size(1920, 1080), measure=self._measure(100, 100, 100)
+        )
+        self.assertEqual(layout.checkpoints.height, layout.viewport.height)
+        self.assertEqual(layout.max_scroll, 0)
+
     def test_compact_layout_stacks_sections_and_reaches_the_last_section(self):
         metrics = LayoutMetrics.from_size(640, 480)
-        initial = matchup_dashboard_layout(
-            metrics, deck_rows=12, deck_row_height=22, checkpoint_rows=4, checkpoint_row_height=84
-        )
+        initial = matchup_dashboard_layout(metrics, measure=self._measure())
         scrolled = matchup_dashboard_layout(
-            metrics,
-            deck_rows=12,
-            deck_row_height=22,
-            checkpoint_rows=4,
-            checkpoint_row_height=84,
-            scroll=initial.max_scroll,
+            metrics, measure=self._measure(), scroll=initial.max_scroll
         )
 
         self.assertEqual(initial.mode, "compact")

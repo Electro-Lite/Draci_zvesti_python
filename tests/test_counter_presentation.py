@@ -230,12 +230,15 @@ class CounterPresentationTests(unittest.TestCase):
 
 
 class CounterDashboardLayoutTests(unittest.TestCase):
+    @staticmethod
+    def _measure(subject=420, result=520, counter=500):
+        heights = {"subject": subject, "result": result, "counter": counter}
+        return lambda name, width: heights[name]
+
     def test_wide_layout_has_three_nonoverlapping_columns(self):
         for size in ((1600, 900), (1280, 720)):
             layout = counter_dashboard_layout(
-                LayoutMetrics.from_size(*size),
-                subject_rows=5,
-                counter_rows=8,
+                LayoutMetrics.from_size(*size), measure=self._measure()
             )
             self.assertEqual(layout.mode, "wide")
             self.assertLessEqual(layout.subject.right, layout.result.x)
@@ -243,16 +246,36 @@ class CounterDashboardLayoutTests(unittest.TestCase):
             self.assertLessEqual(layout.result.bottom, layout.candidates.y)
             self.assertLessEqual(layout.viewport.bottom, layout.footer.y)
 
+    def test_wide_columns_share_one_height_that_fits_the_tallest_content(self):
+        metrics = LayoutMetrics.from_size(1280, 720)
+        layout = counter_dashboard_layout(metrics, measure=self._measure(counter=1400))
+        self.assertEqual(layout.subject.height, 1400)
+        self.assertEqual(layout.counter.height, 1400)
+        self.assertEqual(layout.candidates.bottom, layout.subject.bottom)
+        self.assertEqual(layout.max_scroll, 1400 - layout.viewport.height)
+
+    def test_short_content_still_fills_the_window(self):
+        layout = counter_dashboard_layout(
+            LayoutMetrics.from_size(1920, 1080), measure=self._measure(100, 100, 100)
+        )
+        self.assertEqual(layout.subject.height, layout.viewport.height)
+        self.assertEqual(layout.max_scroll, 0)
+
+    def test_each_panel_is_measured_at_the_width_it_is_given(self):
+        widths = {}
+        counter_dashboard_layout(
+            LayoutMetrics.from_size(1280, 720),
+            measure=lambda name, width: widths.setdefault(name, width) and 300,
+        )
+        self.assertLess(widths["subject"], widths["result"])
+        self.assertLess(widths["counter"], widths["result"])
+
     def test_compact_layout_preserves_required_reading_order(self):
         metrics = LayoutMetrics.from_size(640, 480)
-        initial = counter_dashboard_layout(
-            metrics, subject_rows=10, counter_rows=12
-        )
+        measure = self._measure(subject=600, result=700, counter=650)
+        initial = counter_dashboard_layout(metrics, measure=measure)
         bottom = counter_dashboard_layout(
-            metrics,
-            subject_rows=10,
-            counter_rows=12,
-            scroll=initial.max_scroll,
+            metrics, measure=measure, scroll=initial.max_scroll
         )
 
         self.assertEqual(initial.mode, "compact")

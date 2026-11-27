@@ -21,13 +21,13 @@ class MatchupDashboardLayout:
 def matchup_dashboard_layout(
     metrics: LayoutMetrics,
     *,
-    deck_rows: int,
-    deck_row_height: int,
-    checkpoint_rows: int,
-    checkpoint_row_height: int,
+    measure,
     scroll: int = 0,
 ) -> MatchupDashboardLayout:
-    """Return wide columns or compact stacked sections with one scroll axis."""
+    """Return wide columns or compact stacked sections with one scroll axis.
+
+    ``measure(name, width)`` is the height panel ``name`` needs at ``width``.
+    """
     header_bottom = metrics.margin + metrics.font_large + metrics.font_small + metrics.gap * 3
     footer_height = metrics.target_height
     viewport = RectSpec(
@@ -42,40 +42,38 @@ def matchup_dashboard_layout(
         metrics.width - metrics.margin * 2,
         footer_height,
     )
-    deck_height = max(550, 450 + max(2, deck_rows) * deck_row_height) + metrics.margin
-    checkpoint_height = max(
-        410,
-        90 + max(1, checkpoint_rows) * (checkpoint_row_height + metrics.gap) + 150,
-    )
-    reading_height = max(560, 23 * deck_row_height + metrics.gap * 5) + metrics.margin
     mode = "wide" if metrics.width >= 1050 else "compact"
     if mode == "wide":
         left, center, right = metrics.columns(viewport, (0.27, 0.46, 0.27))
-        content_height = max(deck_height, checkpoint_height, reading_height, viewport.height)
-        max_scroll = max(0, content_height - viewport.height)
+        # One shared column height, at least the window, so the panels line up.
+        column = max(
+            measure("decks", left.width),
+            measure("checkpoints", center.width),
+            measure("reading", right.width),
+            viewport.height,
+        )
+        max_scroll = max(0, column - viewport.height)
         offset = min(max(0, scroll), max_scroll)
         return MatchupDashboardLayout(
             mode,
             viewport,
-            RectSpec(left.x, left.y - offset, left.width, deck_height),
-            RectSpec(center.x, center.y - offset, center.width, checkpoint_height),
-            RectSpec(right.x, right.y - offset, right.width, reading_height),
+            RectSpec(left.x, left.y - offset, left.width, column),
+            RectSpec(center.x, center.y - offset, center.width, column),
+            RectSpec(right.x, right.y - offset, right.width, column),
             footer,
             max_scroll,
         )
 
-    section_gap = metrics.gap
-    content_height = deck_height + checkpoint_height + reading_height + section_gap * 2
+    heights = [measure(name, viewport.width) for name in ("decks", "checkpoints", "reading")]
+    content_height = sum(heights) + metrics.gap * 2
     max_scroll = max(0, content_height - viewport.height)
     offset = min(max(0, scroll), max_scroll)
     y = viewport.y - offset
-    decks = RectSpec(viewport.x, y, viewport.width, deck_height)
-    checkpoints = RectSpec(
-        viewport.x, decks.bottom + section_gap, viewport.width, checkpoint_height
-    )
-    reading = RectSpec(
-        viewport.x, checkpoints.bottom + section_gap, viewport.width, reading_height
-    )
+    panels = []
+    for height in heights:
+        panels.append(RectSpec(viewport.x, y, viewport.width, height))
+        y += height + metrics.gap
+    decks, checkpoints, reading = panels
     return MatchupDashboardLayout(
         mode, viewport, decks, checkpoints, reading, footer, max_scroll
     )

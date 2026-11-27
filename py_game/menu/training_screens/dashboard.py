@@ -14,6 +14,7 @@ from py_game.training_service import (
     TrainingTelemetry,
 )
 from py_game.ui.layout import RectSpec
+from py_game.ui.stack import Stack
 from py_game.ui.training_progress import training_progress_layout
 from py_game.ui.training_dashboard import training_dashboard_layout
 from py_game.ui.widgets import Button
@@ -314,6 +315,22 @@ class DashboardScreen:
             border_radius=RADIUS_LG,
         )
         return rect
+
+    def _panel_stack(self, panel):
+        """A stack for the contents of a drawn panel, inside its padding."""
+        margin = self.game.layout.margin
+        return Stack(self.game, panel.x + margin, panel.y + margin, panel.width - margin * 2)
+
+    def _measured_height(self, content, width, *args, **kwargs):
+        """How tall a panel of ``width`` must be to hold ``content``, padding included.
+
+        ``content(stack, *args, **kwargs)`` is the same function that draws the
+        panel; here it only measures.
+        """
+        margin = self.game.layout.margin
+        stack = Stack(self.game, 0, 0, width - margin * 2, drawing=False)
+        content(stack, *args, **kwargs)
+        return stack.height + margin * 2
 
     def _draw_dashboard_bar(self, rect, ratio, color):
         pg.draw.rect(self.game.display, self.game.palette.disabled, rect, border_radius=RADIUS_SM)

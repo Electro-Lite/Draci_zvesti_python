@@ -32,6 +32,7 @@ from py_game.language import get_language
 DEFAULT_SIZES = ((1280, 720), (1920, 1080), (1024, 768), (800, 600))
 DEFAULT_LANGUAGES = ("en", "cs")
 SHRINK_LIMIT = 0.85  # a button label scaled below this much of its size is reported
+OCCLUDER_SHARE = 0.2  # a filled box this large (of the screen) hides text drawn before it
 
 
 class _Recording:
@@ -43,6 +44,7 @@ class _Recording:
         self.texts = []
         self.rects = []
         self.shrinks = []
+        self.filled = []  # (texts drawn so far, boxes drawn so far, rect) of every filled box
 
     def clear(self, target):
         self.target = target
@@ -50,6 +52,7 @@ class _Recording:
         self.texts.clear()
         self.rects.clear()
         self.shrinks.clear()
+        self.filled.clear()
 
 
 @contextlib.contextmanager
@@ -75,7 +78,10 @@ def _instrumented(recording: _Recording):
     def draw_rect(surface, color, rect, *args, **kwargs):
         if surface is recording.target:
             with contextlib.suppress(TypeError, ValueError):
-                recording.rects.append(pg.Rect(rect))
+                box = pg.Rect(rect)
+                if (args[0] if args else kwargs.get("width", 0)) == 0:
+                    recording.filled.append((len(recording.texts), len(recording.rects), box))
+                recording.rects.append(box)
         return original[2](surface, color, rect, *args, **kwargs)
 
     def smoothscale(surface, size, *args, **kwargs):
@@ -92,28 +98,50 @@ def _instrumented(recording: _Recording):
         pg.font.Font, pg.Surface, pg.draw.rect, pg.transform.smoothscale = original
 
 
-def find_issues(size, texts, rects, shrinks):
-    """Return (kind, text, a, b) for every layout problem in one rendered frame."""
+def find_issues(size, texts, rects, shrinks, filled=()):
+    """Return (kind, text, a, b) for every layout problem in one rendered frame.
+
+    ``filled`` lists (texts drawn before it, boxes drawn before it, rect) for
+    filled boxes. A large one (a dialog over its page) hides whatever was drawn
+    before it, wherever it covers it, so that is not reported.
+    """
     screen = pg.Rect(0, 0, *size)
+    covers = [
+        (text_count, box_count, box)
+        for text_count, box_count, box in filled
+        if box.width * box.height >= OCCLUDER_SHARE * screen.width * screen.height
+    ]
+
+    def hidden_text(position, point):
+        return any(position < text_count and box.collidepoint(point) for text_count, _, box in covers)
+
+    def hidden_box(position, box, text_position, point):
+        # Hidden at ``point`` when a panel drawn after the box and before the text covers it.
+        return any(
+            position < box_count and text_position >= text_count and cover.collidepoint(point)
+            for text_count, box_count, cover in covers
+        )
+
+    shown = [(position, text, rect) for position, (text, rect) in enumerate(texts) if not hidden_text(position, rect.center)]
     issues = []
-    for text, rect in texts:
+    for _, text, rect in shown:
         if rect.width > 2 and not screen.inflate(2, 2).contains(rect):
             issues.append(("offscreen", text, tuple(rect), None))
         if text.endswith(("…", "...")) and len(text) > 4:
             issues.append(("truncated", text, tuple(rect), None))
-    boxes = [r for r in rects if r.width >= 24 and r.height >= 16]
-    for text, rect in texts:
+    boxes = [(position, r) for position, r in enumerate(rects) if r.width >= 24 and r.height >= 16]
+    for position, text, rect in shown:
         if rect.width < 4 or not text.strip():
             continue
-        around = [box for box in boxes if box.collidepoint(rect.center)]
+        around = [box for box_position, box in boxes if box.collidepoint(rect.center) and not hidden_box(box_position, box, position, rect.center)]
         if not around:
             continue
         box = min(around, key=lambda r: r.width * r.height)
         tolerance = max(3, int(rect.height * 0.25))
         if not box.inflate(6, tolerance * 2).contains(rect):
             issues.append(("spill", text, tuple(rect), tuple(box)))
-    for index, (first_text, first) in enumerate(texts):
-        for second_text, second in texts[index + 1:]:
+    for index, (first_position, first_text, first) in enumerate(shown):
+        for _, second_text, second in shown[index + 1:]:
             if first_text == second_text:
                 continue
             overlap = first.clip(second)
@@ -121,6 +149,7 @@ def find_issues(size, texts, rects, shrinks):
                 overlap.width > 0
                 and overlap.height > 0.35 * min(first.height, second.height)
                 and overlap.width > 0.2 * min(first.width, second.width)
+                and not any(first_position < text_count and cover.contains(overlap) for text_count, _, cover in covers)
             ):
                 issues.append(("overlap", f"{first_text} || {second_text}", tuple(first), tuple(second)))
     for text, factor in shrinks:
@@ -157,7 +186,7 @@ def run_audit(sizes=DEFAULT_SIZES, languages=DEFAULT_LANGUAGES, screens=None, sa
                         except Exception as error:  # noqa: BLE001 - report the screen, keep auditing
                             errors.append({"language": language, "size": size, "screen": renderer.__name__, "error": repr(error)[:200]})
                             continue
-                        for kind, text, a, b in find_issues(size, recording.texts, recording.rects, recording.shrinks):
+                        for kind, text, a, b in find_issues(size, recording.texts, recording.rects, recording.shrinks, recording.filled):
                             issues.append(
                                 {"language": language, "size": list(size), "screen": renderer.__name__, "kind": kind, "text": text[:90], "a": a, "b": b}
                             )
