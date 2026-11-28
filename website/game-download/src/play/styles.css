@@ -1,19 +1,17 @@
-/* Browser arena layout. Colours, fonts, shapes, controls and the mana-tinted
-   background come from /theme.css, the same values the desktop game draws with. */
+/* Colours, fonts and control styles come from /theme.css. */
 
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; overflow-x: hidden; }
 label { display: grid; gap: 6px; }
-label > span { font-weight: inherit; }
+label.button { display: inline-grid; place-items: center; color: var(--text); font-size: var(--font-small); }
 input, select { width: 100%; }
 h1, h2, h3, p { margin-top: 0; }
 strong { font-weight: inherit; }
 .muted { color: var(--muted); }
 
-/* --- Header ---------------------------------------------------------------- */
 .topbar { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--margin); min-height: 70px; padding: var(--gap) clamp(16px, 3vw, 46px); border-bottom: var(--border-hairline) solid var(--border); background: var(--panel); }
 .brand { color: var(--text); font-family: "EB Garamond", Georgia, serif; font-size: calc(var(--font-normal) * var(--heading-scale)); font-weight: 600; text-decoration: none; }
-.brand span { display: block; color: var(--accent); font-family: "Source Sans 3", sans-serif; font-size: var(--font-caption); font-weight: 500; }
+.brand span { display: block; color: var(--accent); font-family: "Source Sans 3", sans-serif; font-size: var(--font-caption); }
 nav { display: flex; align-items: center; gap: var(--gap); }
 nav a { display: inline-grid; place-items: center; min-height: var(--target-height); padding: 0 calc(var(--gap) * 1.5); color: var(--text); font-size: var(--font-small); text-decoration: none; border: var(--border-width) solid var(--border); border-radius: var(--radius); background: var(--panel-alt); }
 nav a:hover { background: var(--hover); }
@@ -23,7 +21,6 @@ nav a:hover { background: var(--hover); }
 .header-status { justify-self: end; display: flex; align-items: center; gap: var(--gap); }
 .language-toggle { min-height: 36px; font-size: var(--font-caption); }
 
-/* --- Page structure -------------------------------------------------------- */
 main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); }
 .view { display: none; }
 .view.active { display: block; }
@@ -31,7 +28,6 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .section-heading h1 { margin: 0; }
 .eyebrow { margin-bottom: 4px; color: var(--accent); font-size: var(--font-caption); }
 .heading-actions, .panel-heading { display: flex; align-items: center; gap: var(--gap); }
-.heading-actions .button { display: inline-grid; place-items: center; }
 .panel-heading { justify-content: space-between; }
 .panel-heading > span { color: var(--muted); font-size: var(--font-caption); }
 .panel { min-width: 0; padding: var(--margin); }
@@ -40,10 +36,8 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .status-line.good { color: var(--success); }
 .status-line.bad { color: var(--danger); }
 
-/* --- Deck workshop --------------------------------------------------------- */
 .workshop-grid { display: grid; grid-template-columns: 250px minmax(280px, .8fr) minmax(420px, 1.45fr); gap: var(--gap); align-items: start; }
 .deck-library, .current-deck, .catalogue { min-height: 600px; }
-/* Library rows: list-row shape; the active deck is selected by its border, not its fill. */
 .deck-library button { width: 100%; margin-bottom: var(--gap); text-align: left; border-width: var(--border-hairline); border-radius: var(--radius-sm); }
 .deck-library button.active { border: var(--border-selected) solid var(--selected); }
 .deck-title-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--gap); }
@@ -53,13 +47,11 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .deck-line strong { color: var(--muted); }
 .deck-line button { min-height: 30px; padding: 0 10px; }
 .catalogue-tools { display: grid; grid-template-columns: 1fr 150px; gap: var(--gap); margin-bottom: var(--gap); }
-.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); align-items: start; gap: var(--gap); max-height: 770px; overflow: auto; padding: 3px 4px 3px 3px; }
-/* Card tiles keep their mana colour as the edge; hovering lightens the fill. */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); align-items: start; gap: var(--gap); max-height: 770px; overflow: auto; padding: 3px; }
 .card-tile { position: relative; min-width: 0; min-height: 0; padding: 5px; border: var(--border-width) solid var(--card-color, var(--border)); border-radius: var(--radius-sm); background: var(--panel-alt); }
 .card-tile img { display: block; width: 100%; height: auto; aspect-ratio: 5/7; object-fit: contain; border-radius: 4px; background: var(--board-slot); }
 .card-tile .missing-art { display: grid; min-height: 240px; place-items: center; padding: var(--gap); color: var(--muted); text-align: center; }
 
-/* --- Online lobby ---------------------------------------------------------- */
 .online-grid { display: grid; grid-template-columns: minmax(240px,.65fr) minmax(380px,1.2fr) minmax(260px,.7fr); gap: var(--gap); align-items: start; }
 .identity-panel, .create-lobby { display: grid; gap: var(--gap); }
 .lobby-browser { min-height: 430px; }
@@ -74,7 +66,6 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .room-actions { display: flex; gap: var(--gap); flex-wrap: wrap; }
 .server-load { color: var(--muted); font-size: var(--font-caption); }
 
-/* --- Match ----------------------------------------------------------------- */
 .match-view.active { display: grid; gap: var(--gap); max-width: 1450px; margin: auto; }
 .match-hud { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--margin); padding: var(--gap) var(--margin); border: var(--border-hairline) solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
 .match-hud #match-status { text-align: center; }
@@ -86,8 +77,6 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .dragon-card p { margin-bottom: 0; color: var(--muted); font-size: var(--font-caption); }
 .board { display: grid; grid-template-columns: repeat(6, minmax(90px,1fr)); gap: var(--gap); min-height: 220px; }
 .board-slot { position: relative; min-height: 210px; padding: 7px; border: var(--border-width) solid var(--border); border-radius: var(--radius); background: var(--board-slot); }
-/* Legal targets get the thick green border, as on the desktop board. */
-.board-slot.legal { border: var(--border-selected) solid var(--success); cursor: pointer; }
 .board-slot .position { position: absolute; top: 5px; left: 7px; z-index: 2; color: var(--muted); font-size: var(--font-caption); }
 .game-card { position: relative; width: 100%; height: 100%; min-height: 190px; padding: 6px; border: var(--border-hairline) solid var(--border); border-top: 5px solid var(--card-color, var(--border)); border-radius: var(--radius-sm); background: var(--panel-alt); }
 .game-card img { width: 100%; height: 115px; object-fit: cover; object-position: top; border-radius: 4px; }
@@ -95,18 +84,17 @@ main { width: min(1560px, 100%); margin: auto; padding: clamp(18px, 3vw, 42px); 
 .game-card .numbers { display: flex; justify-content: space-between; margin-top: 4px; color: var(--accent); }
 .game-card.opponent { background: var(--panel); }
 .hand { display: grid; grid-template-columns: repeat(auto-fit,minmax(120px,170px)); justify-content: center; gap: var(--gap); min-height: 210px; }
-.hand .game-card.legal, .board .game-card.legal { border-color: var(--success); border-width: var(--border-selected); border-top: 5px solid var(--card-color, var(--success)); }
 .choice-panel { min-height: 58px; display: flex; justify-content: center; align-items: center; gap: var(--gap); padding: 8px; border: var(--border-hairline) solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
 
-/* The fighting card and dragon: the accent border the desktop battle panel uses. */
-.dragon-card.battling { border: var(--border-selected) solid var(--accent); }
-.board-slot.battling { border: var(--border-selected) solid var(--accent); }
+/* Same highlights as Game._draw_card_view: green for a legal choice, accent for the battle. */
+.board-slot.legal { border: var(--border-selected) solid var(--success); cursor: pointer; }
+.game-card.legal { border: var(--border-selected) solid var(--success); border-top: 5px solid var(--card-color, var(--success)); }
+.board-slot.battling, .dragon-card.battling { border: var(--border-selected) solid var(--accent); }
 .game-card.battling { outline: var(--border-selected) solid var(--accent); outline-offset: -2px; }
-.battle-badge { position: absolute; top: 7px; line-height: 1.15; text-align: center; left: 50%; z-index: 3; width: max-content; max-width: calc(100% - 14px); padding: 2px 8px; color: var(--background); font-size: var(--font-caption); border-radius: 999px; background: var(--accent); transform: translateX(-50%); }
+.battle-badge { position: absolute; top: 7px; left: 50%; z-index: 3; width: max-content; max-width: calc(100% - 14px); padding: 2px 8px; color: var(--background); font-size: var(--font-caption); line-height: 1.15; text-align: center; border-radius: 999px; background: var(--accent); transform: translateX(-50%); }
 .interruption-message { color: var(--danger); }
 .connection-wait-message { color: var(--accent); }
 
-/* --- Dialog and toast ------------------------------------------------------ */
 dialog { width: min(780px, calc(100% - 30px)); padding: var(--margin); color: var(--text); border: var(--border-width) solid var(--border); border-radius: var(--radius-lg); background: var(--panel); }
 dialog::backdrop { background: rgba(0,0,0,.78); }
 dialog > button { position: absolute; top: 8px; right: 8px; min-height: 34px; padding: 0 11px; }
@@ -190,4 +178,3 @@ dialog div { padding: var(--gap) var(--gap) 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
-label.button { color: var(--text); font-size: var(--font-small); }

@@ -1,4 +1,4 @@
-/* Download portal. Colours, fonts, shapes and controls come from theme.css. */
+/* Colours, fonts and control styles come from theme.css. */
 
 * {
   box-sizing: border-box;
@@ -144,7 +144,6 @@ input {
   margin: 0 0 var(--margin);
 }
 
-/* The current page is the selected item: a gold border, not a fill. */
 .portal-nav span,
 .portal-nav a {
   display: grid;

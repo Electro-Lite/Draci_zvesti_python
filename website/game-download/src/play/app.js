@@ -4,7 +4,6 @@ const STORAGE_KEY = "draci-zvesti-browser-decks-v1";
 const NAME_KEY = "draci-zvesti-browser-name";
 const RESUME_TOKEN_KEY = "draci-zvesti-browser-session-v1";
 const LANGUAGE_KEY = "draci-zvesti-browser-language-v1";
-// Card edge colours come from theme.css (--card-*), shared with the download page.
 const COLORS = { BLACK: "var(--card-black)", BLUE: "var(--card-blue)", GREEN: "var(--card-green)", RED: "var(--card-red)" };
 
 const TRANSLATIONS = {

@@ -1,18 +1,13 @@
-/*
- * Shared look of the download portal and the browser arena.
- *
- * Every value mirrors py_game/theme.py and py_game/ui/layout.py so the web pages
- * look like the desktop game. Change a value in both places, never in a page
- * stylesheet. The rules are written up in py_game/STYLE.md ("Web pages").
- */
+/* Design tokens shared by the download page and the browser arena.
+   Values are copied from py_game/theme.py and py_game/ui/layout.py; see
+   py_game/STYLE.md. */
 
-/* Fonts: tools/build-static.mjs copies them from py_game/fonts into dist/fonts. Only one weight of each ships, so every
-   requested weight maps to it instead of being faked bold by the browser. */
+/* Only one weight of each font ships (build-static.mjs copies them from
+   py_game/fonts), so it is declared for every weight. */
 @font-face {
   font-family: "Source Sans 3";
   src: url("/fonts/SourceSans3-Medium.otf") format("opentype");
   font-weight: 100 900;
-  font-style: normal;
   font-display: swap;
 }
 
@@ -20,19 +15,18 @@
   font-family: "EB Garamond";
   src: url("/fonts/EBGaramond-SemiBold.ttf") format("truetype");
   font-weight: 100 900;
-  font-style: normal;
   font-display: swap;
 }
 
 :root {
   color-scheme: dark;
 
-  /* theme.Palette (Gruvbox dark) */
+  /* Palette */
   --background: #131617;
   --panel: #282828;
   --panel-alt: #3c3836;
   --hover: #504945;
-  --selected: #a17319; /* a border colour: selection never changes the fill */
+  --selected: #a17319;
   --border: #665c54;
   --text: #ebdbb2;
   --muted: #a89984;
@@ -41,50 +35,52 @@
   --danger: #fb4934;
   --disabled: #32302f;
   --board-slot: #32302f;
-  --info: #69ace1;    /* deck A, blue cards, informational panels */
-  --rival: #e26467;   /* deck B */
-  --neutral: #b0a492; /* draws */
-  --violet: #beb0d7;  /* readable tint of black cards */
+  --info: #69ace1;
+  --violet: #beb0d7;
 
-  /* theme.MANA_COLORS */
+  /* MANA_COLORS */
   --mana-red: #d3484b;
   --mana-black: #2d313a;
   --mana-blue: #4484cf;
   --mana-green: #469a5c;
 
-  /* Card edges on dark surfaces: black and blue use their readable data tints. */
+  /* Black and blue mana are too dark for a card edge, so cards use the data tints. */
   --card-red: var(--mana-red);
   --card-black: var(--violet);
   --card-blue: var(--info);
   --card-green: var(--mana-green);
 
-  /* Shape: corners and border widths */
-  --radius-sm: 6px;     /* chips, list rows */
-  --radius: 8px;        /* buttons, fields */
-  --radius-lg: 12px;    /* panels, dialogs */
-  --radius-track: 3px;  /* scrollbars, sliders, progress */
-  --border-hairline: 1px; /* panels, rows */
-  --border-width: 2px;    /* buttons, fields, dialogs */
-  --border-selected: 3px; /* the selected item */
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-track: 3px;
+  --border-hairline: 1px;
+  --border-width: 2px;
+  --border-selected: 3px;
 
-  /* LayoutMetrics at 1280×720, growing with the viewport and stopping at MAX_SCALE (1.25). */
-  --font-caption: clamp(12px, 0.75rem + 0.12vw, 17.5px);
-  --font-small: clamp(13px, 0.85rem + 0.15vw, 21px);
-  --font-normal: clamp(17px, 1.1rem + 0.2vw, 29px);
-  --font-large: clamp(28px, 1.9rem + 0.5vw, 52px);
-  --heading-scale: 1.12; /* EB Garamond has a small x-height */
-  --margin: clamp(14px, 1.4vw, 24px);
-  --gap: clamp(8px, 0.8vw, 14px);
-  --target-height: clamp(40px, 3.2vw, 56px);
+  /* LayoutMetrics: the 1280×720 sizes scaled by the window width (size / 12.8 vw)
+     with the same minimums. Pages do not grow past the design size. */
+  --font-caption: clamp(12px, 1.094vw, 14px);
+  --font-small: clamp(13px, 1.328vw, 17px);
+  --font-normal: clamp(17px, 1.797vw, 23px);
+  --font-large: clamp(28px, 3.281vw, 42px);
+  --heading-scale: 1.12;
+  --margin: clamp(16px, 2.188vw, 28px);
+  --gap: clamp(8px, 1.094vw, 14px);
+  --target-height: clamp(42px, 4.063vw, 52px);
 
-  /* Background: the base colour is tinted toward the active mana by this much. */
-  --mana-base-strength: 18%;
-  --mana: transparent;
-  --ornament: #ffffff;
-
-  font-family: "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
-  font-weight: 500;
+  font-family: "Source Sans 3", system-ui, sans-serif;
   font-synthesis: none;
+}
+
+/* Game.draw_background: the base colour moves 18 % toward the active mana and
+   the ornament is multiplied by it. */
+body {
+  --mana: var(--background);
+  --ornament: #fff;
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--mana) 18%, var(--background));
+  transition: background-color 0.7s ease;
 }
 
 body[data-mana="red"] { --mana: var(--mana-red); --ornament: var(--mana-red); }
@@ -92,37 +88,25 @@ body[data-mana="black"] { --mana: var(--mana-black); --ornament: var(--mana-blac
 body[data-mana="blue"] { --mana: var(--mana-blue); --ornament: var(--mana-blue); }
 body[data-mana="green"] { --mana: var(--mana-green); --ornament: var(--mana-green); }
 
-/* Game.draw_background: mixed base colour, then the ornament multiplied by the mana colour. */
-body {
-  color: var(--text);
-  background: color-mix(in srgb, var(--mana) var(--mana-base-strength), var(--background));
-  transition: background-color 0.7s ease;
-}
-
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
-  pointer-events: none;
   background: url("/transparent_background.png") center / cover no-repeat, var(--ornament);
   background-blend-mode: multiply;
-  -webkit-mask: url("/transparent_background.png") center / cover no-repeat;
   mask: url("/transparent_background.png") center / cover no-repeat;
 }
 
 h1, h2, h3 {
   font-family: "EB Garamond", Georgia, serif;
   font-weight: 600;
-  letter-spacing: normal;
 }
 
 h1 { font-size: calc(var(--font-large) * var(--heading-scale)); line-height: 1.05; }
 h2 { font-size: calc(var(--font-normal) * var(--heading-scale)); line-height: 1.15; }
 h3 { font-size: calc(var(--font-small) * var(--heading-scale)); line-height: 1.2; }
 
-/* Button.draw: neutral fill and border; hover lightens the fill; destructive gets a red edge;
-   selected gets the thick gold border. */
 button,
 .button {
   min-height: var(--target-height);
@@ -147,11 +131,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button.danger { border-color: var(--danger); }
+button.danger {
+  border-color: var(--danger);
+}
 
-button.active,
-button[aria-pressed="true"],
-button[aria-current="page"] {
+/* Selection is a border, never a fill. */
+button.active {
   border: var(--border-selected) solid var(--selected);
 }
 
@@ -178,23 +163,17 @@ select:focus {
   outline: none;
 }
 
-/* Captions: the smallest text, never below 12 px. */
-.caption,
 label {
   color: var(--muted);
   font-size: var(--font-caption);
 }
 
-/* Panels have one neutral border; only a warning panel gets a red edge. */
 .panel {
   border: var(--border-hairline) solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--panel);
 }
 
-.panel.warning { border-color: var(--danger); }
-
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { border-radius: var(--radius-track); background: var(--border); }
-* { scrollbar-color: var(--border) transparent; }
+* {
+  scrollbar-color: var(--border) transparent;
+}
