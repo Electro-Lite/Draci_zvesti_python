@@ -1,0 +1,179 @@
+/* Design tokens shared by the download page and the browser arena.
+   Values are copied from py_game/theme.py and py_game/ui/layout.py; see
+   py_game/STYLE.md. */
+
+/* Only one weight of each font ships (build-static.mjs copies them from
+   py_game/fonts), so it is declared for every weight. */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/fonts/SourceSans3-Medium.otf") format("opentype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "EB Garamond";
+  src: url("/fonts/EBGaramond-SemiBold.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Palette */
+  --background: #131617;
+  --panel: #282828;
+  --panel-alt: #3c3836;
+  --hover: #504945;
+  --selected: #a17319;
+  --border: #665c54;
+  --text: #ebdbb2;
+  --muted: #a89984;
+  --accent: #d79921;
+  --success: #8ec07c;
+  --danger: #fb4934;
+  --disabled: #32302f;
+  --board-slot: #32302f;
+  --info: #69ace1;
+  --violet: #beb0d7;
+
+  /* MANA_COLORS */
+  --mana-red: #d3484b;
+  --mana-black: #2d313a;
+  --mana-blue: #4484cf;
+  --mana-green: #469a5c;
+
+  /* Black and blue mana are too dark for a card edge, so cards use the data tints. */
+  --card-red: var(--mana-red);
+  --card-black: var(--violet);
+  --card-blue: var(--info);
+  --card-green: var(--mana-green);
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+  --radius-track: 3px;
+  --border-hairline: 1px;
+  --border-width: 2px;
+  --border-selected: 3px;
+
+  /* LayoutMetrics: the 1280×720 sizes scaled by the window width (size / 12.8 vw)
+     with the same minimums. Pages do not grow past the design size. */
+  --font-caption: clamp(12px, 1.094vw, 14px);
+  --font-small: clamp(13px, 1.328vw, 17px);
+  --font-normal: clamp(17px, 1.797vw, 23px);
+  --font-large: clamp(28px, 3.281vw, 42px);
+  --heading-scale: 1.12;
+  --margin: clamp(16px, 2.188vw, 28px);
+  --gap: clamp(8px, 1.094vw, 14px);
+  --target-height: clamp(42px, 4.063vw, 52px);
+
+  font-family: "Source Sans 3", system-ui, sans-serif;
+  font-synthesis: none;
+}
+
+/* Game.draw_background: the base colour moves 18 % toward the active mana and
+   the ornament is multiplied by it. */
+body {
+  --mana: var(--background);
+  --ornament: #fff;
+  color: var(--text);
+  background-color: color-mix(in srgb, var(--mana) 18%, var(--background));
+  transition: background-color 0.7s ease;
+}
+
+body[data-mana="red"] { --mana: var(--mana-red); --ornament: var(--mana-red); }
+body[data-mana="black"] { --mana: var(--mana-black); --ornament: var(--mana-black); }
+body[data-mana="blue"] { --mana: var(--mana-blue); --ornament: var(--mana-blue); }
+body[data-mana="green"] { --mana: var(--mana-green); --ornament: var(--mana-green); }
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("/transparent_background.png") center / cover no-repeat, var(--ornament);
+  background-blend-mode: multiply;
+  mask: url("/transparent_background.png") center / cover no-repeat;
+}
+
+h1, h2, h3 {
+  font-family: "EB Garamond", Georgia, serif;
+  font-weight: 600;
+}
+
+h1 { font-size: calc(var(--font-large) * var(--heading-scale)); line-height: 1.05; }
+h2 { font-size: calc(var(--font-normal) * var(--heading-scale)); line-height: 1.15; }
+h3 { font-size: calc(var(--font-small) * var(--heading-scale)); line-height: 1.2; }
+
+button,
+.button {
+  min-height: var(--target-height);
+  padding: 0 calc(var(--gap) * 1.5);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-small);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-alt);
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  background: var(--hover);
+}
+
+button:disabled {
+  color: var(--muted);
+  background: var(--disabled);
+  cursor: not-allowed;
+}
+
+button.danger {
+  border-color: var(--danger);
+}
+
+/* Selection is a border, never a fill. */
+button.active {
+  border: var(--border-selected) solid var(--selected);
+}
+
+:focus-visible {
+  outline: var(--border-selected) solid var(--selected);
+  outline-offset: 1px;
+}
+
+input,
+select {
+  min-height: var(--target-height);
+  padding: 0 var(--gap);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--font-small);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+}
+
+input:focus,
+select:focus {
+  border-color: var(--selected);
+  outline: none;
+}
+
+label {
+  color: var(--muted);
+  font-size: var(--font-caption);
+}
+
+.panel {
+  border: var(--border-hairline) solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+* {
+  scrollbar-color: var(--border) transparent;
+}
