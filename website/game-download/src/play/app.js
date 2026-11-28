@@ -4,7 +4,7 @@ const STORAGE_KEY = "draci-zvesti-browser-decks-v1";
 const NAME_KEY = "draci-zvesti-browser-name";
 const RESUME_TOKEN_KEY = "draci-zvesti-browser-session-v1";
 const LANGUAGE_KEY = "draci-zvesti-browser-language-v1";
-const COLORS = { BLACK: "#9d8fc7", BLUE: "#62a9e8", GREEN: "#54c789", RED: "#ee6d71" };
+const COLORS = { BLACK: "var(--card-black)", BLUE: "var(--card-blue)", GREEN: "var(--card-green)", RED: "var(--card-red)" };
 
 const TRANSLATIONS = {
   en: {

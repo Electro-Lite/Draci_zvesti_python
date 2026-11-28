@@ -5,7 +5,19 @@ import { fileURLToPath } from "node:url";
 const projectDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sourceDirectory = resolve(projectDirectory, "src");
 const outputDirectory = resolve(projectDirectory, "dist");
+// theme.css uses the desktop game's fonts.
+const fontDirectory = resolve(projectDirectory, "..", "..", "py_game", "fonts");
+const fontFiles = [
+  "SourceSans3-Medium.otf",
+  "EBGaramond-SemiBold.ttf",
+  "OFL-SourceSans3.txt",
+  "OFL-EBGaramond.txt",
+];
 
 await mkdir(outputDirectory, { recursive: true });
 await cp(sourceDirectory, outputDirectory, { recursive: true, force: true });
+await mkdir(resolve(outputDirectory, "fonts"), { recursive: true });
+for (const file of fontFiles) {
+  await cp(resolve(fontDirectory, file), resolve(outputDirectory, "fonts", file), { force: true });
+}
 console.log(`Copied static site sources to ${outputDirectory}`);
