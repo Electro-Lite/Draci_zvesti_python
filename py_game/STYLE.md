@@ -37,6 +37,13 @@ Panels have one neutral border; only a warning panel gets a red edge.
 - Page names are plain nouns (Overview, Decks, Matchups, Cards, Notes). Every string exists in English and Czech in `language.py`.
 - Nothing is readable only on hover; charts are labelled so a screenshot can be printed.
 
+## Web pages
+The download portal and the browser arena (`website/game-download/src`) follow this guide too. Every token above is mirrored as a CSS variable in `src/theme.css` (palette, mana colours, radii, border widths, the four font sizes, margin, gap and row height); `tools/build-static.mjs` copies the fonts from `py_game/fonts` into `dist/fonts`. Page stylesheets only lay things out and use `var(--…)`; a new colour or size goes into `theme.py` and `theme.css` together.
+- Buttons are `panel_alt` with a 2 px `border`; hover lightens the fill; the current page, the active deck and keyboard focus get the 3 px `selected` border. There is no gold filled button.
+- Legal board slots and playable cards get the 3 px `success` border, the fighting card and dragon the `accent` border, as on the desktop board.
+- `body[data-mana]` tints the background 18 % toward the mana and multiplies the ornament by it, like `Game.draw_background`.
+- Check a change by looking at both pages at 1440×900 and 390×844, in English and Czech.
+
 ## Checking a change
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_review   # screenshots
