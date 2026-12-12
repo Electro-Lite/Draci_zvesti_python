@@ -96,7 +96,7 @@ class AdvancedConfigScreen:
             editor.change_page(1)
         elif key == "reset":
             editor.reset_profile()
-            self.advanced_message = f"{editor.profile_label} restored to defaults"
+            self.advanced_message = self.tr("advanced_restored", name=self.translate(editor.profile_label))
         elif key == "load":
             self.advanced_dialog = "load"
             self.advanced_named_page = 0
@@ -110,13 +110,13 @@ class AdvancedConfigScreen:
                 overrides = validate_overrides(editor.overrides())
                 self.advanced_overrides[self.kind] = overrides
             except (OSError, RuntimeError, ValueError) as error:
-                self.advanced_message = str(error)
+                self.advanced_message = self.translate(str(error))
                 return
             count = editor.changed_count
             self.message = (
-                f"NEAT config applied · {count} override(s)"
+                self.tr("advanced_applied", count=count)
                 if count
-                else "NEAT config uses defaults"
+                else self.tr("advanced_defaults")
             )
             self.message_color = self.game.palette.accent
             self.view = "setup"
@@ -153,9 +153,9 @@ class AdvancedConfigScreen:
                     try:
                         editor.save_named(self.advanced_name_input.value)
                     except (OSError, ValueError) as error:
-                        self.advanced_name_input.error = str(error)
+                        self.advanced_name_input.error = self.translate(str(error))
                         return
-                    self.advanced_message = f"Saved named configuration: {self.advanced_name_input.value.strip()}"
+                    self.advanced_message = self.tr("advanced_saved", name=self.advanced_name_input.value.strip())
                     self.advanced_dialog = None
                     self.advanced_name_input.focused = False
                     self.game.START_KEY = False
@@ -171,9 +171,9 @@ class AdvancedConfigScreen:
                     try:
                         editor.save_named(self.advanced_name_input.value)
                     except (OSError, ValueError) as error:
-                        self.advanced_name_input.error = str(error)
+                        self.advanced_name_input.error = self.translate(str(error))
                         return
-                    self.advanced_message = f"Saved named configuration: {self.advanced_name_input.value.strip()}"
+                    self.advanced_message = self.tr("advanced_saved", name=self.advanced_name_input.value.strip())
                     self.advanced_dialog = None
                     self.advanced_name_input.focused = False
             return
@@ -203,7 +203,7 @@ class AdvancedConfigScreen:
             self.advanced_named_selected = (self.advanced_named_selected + 1) % len(visible)
         if self.game.START_KEY and visible:
             editor.load_named(visible[self.advanced_named_selected])
-            self.advanced_message = f"Loaded: {visible[self.advanced_named_selected]}"
+            self.advanced_message = self.tr("advanced_loaded", name=visible[self.advanced_named_selected])
             self.advanced_dialog = None
             self.game.START_KEY = False
             return
@@ -214,7 +214,7 @@ class AdvancedConfigScreen:
                 rect = RectSpec(panel.x + self.game.layout.gap, panel.y + 64 + index * (row_height + 3), panel.width - self.game.layout.gap * 2, row_height)
                 if rect.contains(self.game.mouse_position):
                     editor.load_named(name)
-                    self.advanced_message = f"Loaded: {name}"
+                    self.advanced_message = self.tr("advanced_loaded", name=name)
                     self.advanced_dialog = None
                     return
             if cancel.contains(self.game.mouse_position):
@@ -280,16 +280,16 @@ class AdvancedConfigScreen:
         panel, cancel, confirm = self._advanced_dialog_rects()
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
         if self.advanced_dialog == "save":
-            self.game.draw_text("Save named configuration", self.game.layout.font_large, panel.center[0], panel.y + 38)
+            self.game.draw_text(self.tr("advanced_save_title"), self.game.layout.font_large, panel.center[0], panel.y + 38)
             input_rect = pg.Rect(panel.x + self.game.layout.gap, panel.y + 88, panel.width - self.game.layout.gap * 2, max(44, self.game.layout.target_height))
             pg.draw.rect(self.game.display, self.game.palette.panel_alt, input_rect, border_radius=RADIUS_SM)
             pg.draw.rect(self.game.display, self.game.palette.accent, input_rect, BORDER, border_radius=RADIUS_SM)
-            self.game.draw_text_left(self.advanced_name_input.value or "Configuration name", self.game.layout.font_normal, input_rect.x + 12, input_rect.centery, self.game.palette.text if self.advanced_name_input.value else self.game.palette.muted, input_rect.width - 24)
+            self.game.draw_text_left(self.advanced_name_input.value or self.tr("advanced_name_placeholder"), self.game.layout.font_normal, input_rect.x + 12, input_rect.centery, self.game.palette.text if self.advanced_name_input.value else self.game.palette.muted, input_rect.width - 24)
             if self.advanced_name_input.error:
                 self.game.draw_text_left(self.advanced_name_input.error, self.game.layout.font_small, input_rect.x, input_rect.bottom + 20, self.game.palette.danger, input_rect.width)
             buttons = (
-                Button("cancel", "Cancel", cancel),
-                Button("save", "Save", confirm),
+                Button("cancel", self.tr("cancel"), cancel),
+                Button("save", self.tr("editor_save"), confirm),
             )
         else:
             names = self.advanced_editor.named_configs()
@@ -299,13 +299,13 @@ class AdvancedConfigScreen:
                 self.advanced_named_page * page_size :
                 self.advanced_named_page * page_size + page_size
             ]
-            self.game.draw_text("Load named configuration", self.game.layout.font_large, panel.center[0], panel.y + 38)
+            self.game.draw_text(self.tr("advanced_load_title"), self.game.layout.font_large, panel.center[0], panel.y + 38)
             for index, name in enumerate(visible):
                 rect = RectSpec(panel.x + self.game.layout.gap, panel.y + 64 + index * (row_height + 3), panel.width - self.game.layout.gap * 2, row_height)
                 Button(f"named:{index}", name, rect, selected=index == self.advanced_named_selected).draw(self.game.display, pg.font.Font(self.game.font_name, self.game.layout.font_small), self.game.palette)
             buttons = (
-                Button("cancel", "Cancel", cancel),
-                Button("page", f"Page {self.advanced_named_page + 1}/{page_count} · Left/Right", confirm, enabled=False),
+                Button("cancel", self.tr("cancel"), cancel),
+                Button("page", self.tr("advanced_page_hint", page=self.advanced_named_page + 1, pages=page_count), confirm, enabled=False),
             )
         for button in buttons:
             button.draw(self.game.display, pg.font.Font(self.game.font_name, self.game.layout.font_small), self.game.palette)

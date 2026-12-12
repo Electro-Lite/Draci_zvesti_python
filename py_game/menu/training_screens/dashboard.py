@@ -103,12 +103,12 @@ class DashboardScreen:
         item = self.dashboard_item
         if not isinstance(item, TrainingJob):
             self.show_lines(
-                "Historical run",
-                (getattr(item, "detail", "No local process log is linked."),),
+                self.tr("training_historical_run"),
+                (getattr(item, "detail", self.tr("training_no_log_linked")),),
             )
             return
         lines = self.service.tail(item.log_path, 12)
-        self.show_lines(item.job_id, lines or ("No trainer messages recorded yet",))
+        self.show_lines(item.job_id, lines or (self.tr("training_no_trainer_messages"),))
 
     def _check_progress_input(self, destination):
         if self.game.BACK_KEY:
@@ -262,6 +262,14 @@ class DashboardScreen:
             )
         return self.BUILDER_DASHBOARD_PAGES
 
+    def _run_status_line(self, item, telemetry) -> str:
+        """Subtitle of a result screen: the run status, plus its generation while it runs."""
+        status = str(getattr(item, "status", telemetry.status) or "pending").lower()
+        line = self._status_display_label(status).capitalize()
+        if telemetry.total_generations > 0 and status == "running":
+            line += " · " + self.tr("training_gen_progress", done=telemetry.generation, total=telemetry.total_generations)
+        return line
+
     def _dashboard_telemetry(self) -> TrainingTelemetry:
         now = pg.time.get_ticks()
         if (
@@ -378,21 +386,20 @@ class DashboardScreen:
         minutes = remainder // 60
         return f"{hours}h {minutes}m" if hours else f"{minutes}m"
 
-    @staticmethod
-    def _phase_label(phase):
+    def _phase_label(self, phase):
         return {
-            "controller_training": "Training controller",
-            "checkpoint_evaluation": "Evaluating controller maturity",
-            "counter_controller_training": "Training persistent controllers",
-            "counter_evolution": "Evolving counter decks",
-            "matchup_evaluation": "Evaluating deck matchup",
-            "deck_evolution": "Evolving candidate decks",
-            "training": "Training",
-            "completed": "Run complete",
-            "failed": "Run failed",
-            "cancelled": "Run stopped",
-            "interrupted": "Run interrupted",
-        }.get(phase, str(phase or "Preparing").replace("_", " ").title())
+            "controller_training": self.tr("phase_controller_training"),
+            "checkpoint_evaluation": self.tr("phase_checkpoint_evaluation"),
+            "counter_controller_training": self.tr("phase_counter_controller_training"),
+            "counter_evolution": self.tr("phase_counter_evolution"),
+            "matchup_evaluation": self.tr("phase_matchup_evaluation"),
+            "deck_evolution": self.tr("phase_deck_evolution"),
+            "training": self.tr("phase_training"),
+            "completed": self.tr("phase_completed"),
+            "failed": self.tr("phase_failed"),
+            "cancelled": self.tr("phase_cancelled"),
+            "interrupted": self.tr("phase_interrupted"),
+        }.get(phase, str(phase).replace("_", " ").title() if phase else self.tr("phase_preparing"))
 
     def _draw_dashboard_navigation(self, layout, insights=None):
         tabs = layout["tabs"]
@@ -419,9 +426,9 @@ class DashboardScreen:
     def _draw_dashboard_footer(self, layout):
         footer = layout["footer"]
         gap = self.game.layout.gap
-        labels = [("back", "Back to runs")]
+        labels = [("back", self.tr("training_back_runs"))]
         if self._can_stop_dashboard_job():
-            labels.append(("stop", "Stop training"))
+            labels.append(("stop", self.tr("training_stop")))
         labels.extend(
             (("previous", "Previous section"), ("next", "Next section"))
         )
@@ -513,16 +520,16 @@ class DashboardScreen:
             and (self.service.can_pause(item) or self.service.can_resume(item))
         ):
             labels.append(
-                ("pause", "Resume training" if item.status == "paused" else "Pause training")
+                ("pause", self.tr("training_resume") if item.status == "paused" else self.tr("training_pause"))
             )
         if destination == ArenaDestination.PROGRESS and self._can_stop_dashboard_job():
-            labels.append(("stop", "Stop training"))
+            labels.append(("stop", self.tr("training_stop")))
         if destination == ArenaDestination.COMPLETION_HANDOFF:
             artifact = self.dashboard_artifact_status
             labels.append(
                 (
                     "open_results",
-                    f"Open {mission_result_label(self._dashboard_kind())}",
+                    self.tr("training_open", what=self.translate(mission_result_label(self._dashboard_kind()))),
                 )
             )
         elif (
@@ -660,28 +667,28 @@ class DashboardScreen:
         hero_width = max(1, hero.right - metrics.margin - hero_x)
         if destination == ArenaDestination.PROGRESS:
             eyebrow = (
-                f"Checkpoint: outer generation {item.paused_generation}"
+                self.tr("progress_checkpoint", generation=item.paused_generation)
                 if status == "paused" and isinstance(item, TrainingJob)
-                else f"Generation {telemetry.generation} / {telemetry.total_generations}"
+                else self.tr("progress_generation", generation=telemetry.generation, total=telemetry.total_generations)
                 if telemetry.total_generations
-                else "Waiting for measured work counters"
+                else self.tr("progress_waiting_counters")
             )
-            heading = f"Current phase: {self._phase_label(telemetry.phase)}"
-            note = "" if status == "paused" else "Results unlock when the run finishes."
+            heading = self.tr("progress_current_phase", phase=self._phase_label(telemetry.phase))
+            note = "" if status == "paused" else self.tr("progress_results_unlock")
         elif destination == ArenaDestination.COMPLETION_HANDOFF:
             artifact = self.dashboard_artifact_status
-            eyebrow = "Authoritative job status: completed"
+            eyebrow = self.tr("progress_job_completed")
             heading = (
-                "The run finished and its result artifact is ready"
+                self.tr("progress_artifact_ready")
                 if artifact is not None and artifact.ready
-                else "Results are unavailable"
+                else self.tr("progress_results_unavailable")
                 if artifact is not None and artifact.state == "invalid"
-                else "Preparing results…"
+                else self.tr("progress_preparing_results")
             )
             note = (
-                artifact.message
+                self._localized_telemetry_text(artifact.message)
                 if artifact is not None
-                else "Verifying the mission result artifact in the background"
+                else self.tr("progress_verifying")
             )
         else:
             eyebrow = self.tr("training_stopped_generation", done=telemetry.generation, total=telemetry.total_generations or "?")
@@ -694,7 +701,7 @@ class DashboardScreen:
             note = (
                 self._localized_telemetry_text(partial_artifact.message)
                 if partial_artifact is not None
-                else "Checking stored evidence from the unfinished run."
+                else self.tr("progress_checking_evidence")
             )
         palette = self.game.palette
         stack = Stack(self.game, hero_x, hero.y + metrics.margin, hero_width)
@@ -707,14 +714,14 @@ class DashboardScreen:
         stack = self._panel_stack(levels_panel)
         stack.line(self.tr("training_reported_progress"), metrics.font_normal, palette.text, heading=True)
         stack.space()
-        levels = progress_levels(kind, telemetry)
+        levels = progress_levels(kind, telemetry, self.game.language)
         if not levels:
             stack.wrapped(
-                "The trainer has not emitted a trustworthy completed/total counter yet.",
+                self.tr("progress_no_counter"),
                 metrics.font_small, palette.muted,
             )
         for label, value, ratio in levels:
-            stack.line(self._localized_telemetry_text(label), metrics.font_small, palette.text)
+            stack.line(label, metrics.font_small, palette.text)
             stack.line(value, metrics.font_caption, palette.muted)
             stack.block(max(9, metrics.gap), lambda bar, ratio=ratio: self._draw_progress_level_bar(bar, ratio, status_color))
             stack.space()
@@ -727,7 +734,7 @@ class DashboardScreen:
             (self.tr("training_elapsed"), self._duration_label(telemetry.elapsed_seconds)),
             (
                 self.tr("training_estimated_remaining"),
-                eta_label(telemetry, self._duration_label)
+                eta_label(telemetry, self._duration_label, self.game.language)
                 if destination == ArenaDestination.PROGRESS
                 else "—",
             ),
@@ -757,22 +764,16 @@ class DashboardScreen:
     def _draw_mission_placeholder(self, telemetry, kind):
         self.draw_background()
         mission = {
-            TrainingKind.PLAYER_DECK.value: "Evolve deck v1",
-            TrainingKind.COUNTER_V2.value: "Evolve counter v2",
-            TrainingKind.DECK_BUILDER.value: "Deck evolution v1",
-            TrainingKind.DECK_POOL_V2.value: "Deck evolution v2",
-        }.get(kind, "Training mission")
+            TrainingKind.PLAYER_DECK.value: self.tr("mission_counter_v1"),
+            TrainingKind.COUNTER_V2.value: self.tr("mission_counter_v2"),
+            TrainingKind.DECK_BUILDER.value: self.tr("mission_deck_v1"),
+            TrainingKind.DECK_POOL_V2.value: self.tr("mission_deck_v2"),
+        }.get(kind, self.tr("training_mission_default"))
         item = self.dashboard_item
-        identity = getattr(item, "job_id", getattr(item, "run_id", "Training run"))
-        status = str(getattr(item, "status", telemetry.status) or "pending")
-        progress = (
-            f" · GEN {telemetry.generation}/{telemetry.total_generations}"
-            if telemetry.total_generations > 0 and status == "running"
-            else ""
-        )
+        identity = getattr(item, "job_id", getattr(item, "run_id", self.tr("training_run_default")))
         self.draw_title(
-            "Training Arena",
-            f"{mission} · {status.upper()}{progress}",
+            self.tr("training_arena"),
+            f"{mission} · {self._run_status_line(item, telemetry)}",
         )
         metrics = self.game.layout
         footer = RectSpec(
@@ -803,7 +804,7 @@ class DashboardScreen:
             self.game.palette.muted,
         )
         self.game.draw_text(
-            "Detailed view coming next",
+            self.tr("training_detail_coming"),
             metrics.font_normal,
             panel.centerx,
             panel.centery + metrics.font_large,

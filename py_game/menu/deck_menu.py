@@ -62,7 +62,7 @@ class DeckMenu(Menu):
                 entries.append(LibraryDeck(str(deck_id), str(name), deck))
             self.message = ""
         except Exception as error:
-            self.message = f"Could not load decks: {error}"
+            self.message = self.tr("decks_load_all_failed", error=self.translate(str(error)))
         self.entries = entries
         self.deck_options = tuple((entry.deck_id, entry.name) for entry in entries)
         self.items = [entry.name for entry in entries]
@@ -162,18 +162,18 @@ class DeckMenu(Menu):
         try:
             self.db.save_deck(entry.deck, is_ai=False)
         except Exception as error:
-            self.message = f"Rename failed: {error}"
+            self.message = self.tr("decks_rename_failed", error=self.translate(str(error)))
             return
         self._refresh_decks(entry.deck_id)
         self.message = self.tr("decks_renamed")
 
     def _delete(self, entry):
-        if not self.confirm_action(self.tr("decks_delete_title", name=entry.name), (self.tr("decks_delete_detail"),), confirm_label=self.tr("decks_delete")):
+        if not self.confirm_action(self.tr("decks_delete_title", name=entry.name), (self.tr("decks_delete_detail"),), confirm_label=self.tr("decks_delete"), destructive=True):
             return
         try:
             self.db.delete_deck(entry.deck_id)
         except Exception as error:
-            self.message = f"Delete failed: {error}"
+            self.message = self.tr("decks_delete_failed", error=self.translate(str(error)))
             return
         self.selected_deck_id = None
         self._refresh_decks()

@@ -135,7 +135,7 @@ class RunLibraryScreen:
             ("open", self.tr("training_open_run"), actions[2], selected_item is not None),
             (
                 "sort",
-                self.tr("training_sort_date") if SORT_FIELDS[self.run_sort_index] == "Date" else f"Sort by: {SORT_FIELDS[self.run_sort_index]}",
+                self.tr("training_sort_date") if SORT_FIELDS[self.run_sort_index] == "Date" else self.tr("training_sort_by", field=self.translate(SORT_FIELDS[self.run_sort_index])),
                 columns[0],
                 True,
             ),
@@ -204,17 +204,17 @@ class RunLibraryScreen:
         )
         rows = metrics.vertical_rows(8, area, gap=max(4, metrics.gap // 2))
         labels = (
-            ("filter_status", f"Status: {STATUS_FILTERS[self.run_filter_pending_status]}"),
-            ("filter_mission", f"Mission: {MISSION_FILTERS[self.run_filter_pending_mission]}"),
-            ("filter_origin", f"Origin: {ORIGIN_FILTERS[self.run_filter_pending_origin]}"),
-            ("filter_started", f"Started: {STARTED_FILTERS[self.run_filter_pending_started]}"),
+            ("filter_status", self.tr("filter_row_status", value=self.translate(STATUS_FILTERS[self.run_filter_pending_status]))),
+            ("filter_mission", self.tr("filter_row_mission", value=self.translate(MISSION_FILTERS[self.run_filter_pending_mission]))),
+            ("filter_origin", self.tr("filter_row_origin", value=self.translate(ORIGIN_FILTERS[self.run_filter_pending_origin]))),
+            ("filter_started", self.tr("filter_row_started", value=self.translate(STARTED_FILTERS[self.run_filter_pending_started]))),
             (
                 "filter_generations",
-                f"Generations: {GENERATION_FILTERS[self.run_filter_pending_generations]}",
+                self.tr("filter_row_generations", value=self.translate(GENERATION_FILTERS[self.run_filter_pending_generations])),
             ),
-            ("filter_clear", "Clear filters"),
-            ("filter_cancel", "Cancel"),
-            ("filter_apply", "Apply filters"),
+            ("filter_clear", self.tr("filter_clear")),
+            ("filter_cancel", self.tr("cancel")),
+            ("filter_apply", self.tr("filter_apply")),
         )
         self.run_filter_buttons = [
             Button(
@@ -492,8 +492,8 @@ class RunLibraryScreen:
         )
         metrics = self.game.layout
         stack = Stack(self.game, panel.x + metrics.margin, panel.y + metrics.margin, panel.width - metrics.margin * 2)
-        stack.line("Filter training runs", metrics.font_large, self.game.palette.text, heading=True, center=True)
-        stack.line("Use Left/Right to change an option, then apply", metrics.font_small, self.game.palette.muted, center=True)
+        stack.line(self.tr("filter_title"), metrics.font_large, self.game.palette.text, heading=True, center=True)
+        stack.line(self.tr("filter_hint"), metrics.font_small, self.game.palette.muted, center=True)
         self.draw_buttons(self.run_filter_buttons)
 
     def draw_training_runs(self):

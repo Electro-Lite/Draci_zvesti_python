@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from neat_ai.training_plan import matchup_checkpoints
 from core.config import MIN_DECK_SIZE
+from py_game.language import EnglishLanguage
 from py_game.training_service import TrainingKind, TrainingRequest
 from py_game.ui.layout import LayoutMetrics, RectSpec
 from py_game.ui.training_setup import presets_for, training_workload
@@ -142,7 +143,8 @@ class CockpitValidation:
 class TrainingCockpitState:
     """Own independent, editable drafts for both training missions."""
 
-    def __init__(self, deck_ids=(), card_catalog=()):
+    def __init__(self, deck_ids=(), card_catalog=(), language=None):
+        self.language = language or EnglishLanguage()
         self.deck_ids = tuple(str(deck_id) for deck_id in deck_ids)
         self.card_catalog = tuple(card_catalog)
         first = self.deck_ids[0] if self.deck_ids else ""
@@ -253,8 +255,8 @@ class TrainingCockpitState:
         step = 2 if key == "matches_per_genome" else 1
         self.set_value(key, str(current + direction * step))
 
-    @staticmethod
     def _integer(
+        self,
         raw: str,
         key: str,
         label: str,
@@ -267,26 +269,25 @@ class TrainingCockpitState:
         try:
             value = int(raw.strip())
         except (TypeError, ValueError):
-            errors[key] = f"{label} must be an integer"
+            errors[key] = self.language.text("cockpit_must_be_integer", label=label)
             return None
         if not minimum <= value <= maximum:
-            errors[key] = f"Use {minimum:,}–{maximum:,}"
+            errors[key] = self.language.text("cockpit_range", minimum=f"{minimum:,}", maximum=f"{maximum:,}")
             return None
         if even and value % 2:
-            errors[key] = "Use an even number"
+            errors[key] = self.language.text("cockpit_even")
             return None
         return value
 
-    @staticmethod
-    def _seeds(raw: str, errors: dict[str, str]) -> tuple[int, ...] | None:
+    def _seeds(self, raw: str, errors: dict[str, str]) -> tuple[int, ...] | None:
         parts = [part.strip() for part in raw.split(",")]
         if not parts or any(not part for part in parts):
-            errors["seeds"] = "Enter one or more comma-separated integers"
+            errors["seeds"] = self.language.text("cockpit_seeds_empty")
             return None
         try:
             return tuple(int(part) for part in parts)
         except ValueError:
-            errors["seeds"] = "Every seed must be an integer"
+            errors["seeds"] = self.language.text("cockpit_seed_integer")
             return None
 
     def validate(self) -> CockpitValidation:
@@ -294,14 +295,14 @@ class TrainingCockpitState:
         errors: dict[str, str] = {}
         label = draft.run_label.strip()
         if not label:
-            errors["run_label"] = "Run label cannot be empty"
+            errors["run_label"] = self.language.text("cockpit_label_empty")
         elif len(label) > 64:
-            errors["run_label"] = "Use at most 64 characters"
+            errors["run_label"] = self.language.text("cockpit_label_long")
 
         generations = self._integer(
             draft.evaluator_generations,
             "evaluator_generations",
-            "Inner generations",
+            self.language.text("training_inner_generations"),
             2 if self.kind == TrainingKind.MATCHUP_EVALUATION else 1,
             10_000,
             errors,
@@ -309,7 +310,7 @@ class TrainingCockpitState:
         workers = self._integer(
             draft.workers,
             "workers",
-            "Workers",
+            self.language.text("training_workers"),
             1,
             128,
             errors,
@@ -320,7 +321,7 @@ class TrainingCockpitState:
             max_card_power = self._integer(
                 draft.max_card_power,
                 "max_card_power",
-                "Maximum card level",
+                self.language.text("training_max_card_level"),
                 0,
                 2,
                 errors,
@@ -333,21 +334,21 @@ class TrainingCockpitState:
 
         if self.kind in {*COUNTER_KINDS, TrainingKind.MATCHUP_EVALUATION}:
             if not self.deck_ids:
-                errors["deck_id"] = "Create a deck before training"
+                errors["deck_id"] = self.language.text("cockpit_create_deck")
                 if self.kind == TrainingKind.MATCHUP_EVALUATION:
-                    errors["opponent_deck_id"] = "Create a deck before training"
+                    errors["opponent_deck_id"] = self.language.text("cockpit_create_deck")
             else:
                 if draft.deck_id not in self.deck_ids:
-                    errors["deck_id"] = "Select an existing deck"
+                    errors["deck_id"] = self.language.text("cockpit_select_deck")
                 if (
                     self.kind == TrainingKind.MATCHUP_EVALUATION
                     and draft.opponent_deck_id not in self.deck_ids
                 ):
-                    errors["opponent_deck_id"] = "Select an existing opponent deck"
+                    errors["opponent_deck_id"] = self.language.text("cockpit_select_opponent")
             evaluation_games = self._integer(
                 draft.evaluation_games,
                 "evaluation_games",
-                "Games per checkpoint",
+                self.language.text("training_games_checkpoint"),
                 2,
                 100_000,
                 errors,
@@ -358,7 +359,7 @@ class TrainingCockpitState:
                 outer = self._integer(
                     draft.outer_generations,
                     "outer_generations",
-                    "Counter generations",
+                    self.language.text("training_counter_generations"),
                     1,
                     1_000,
                     errors,
@@ -386,7 +387,7 @@ class TrainingCockpitState:
             outer = self._integer(
                 draft.outer_generations,
                 "outer_generations",
-                "Outer generations",
+                self.language.text("training_outer_generations"),
                 1,
                 1_000,
                 errors,
@@ -394,7 +395,7 @@ class TrainingCockpitState:
             matches = self._integer(
                 draft.matches_per_genome,
                 "matches_per_genome",
-                "Rival decks per generation",
+                self.language.text("training_rivals_per_generation"),
                 2,
                 10_000,
                 errors,
@@ -403,7 +404,7 @@ class TrainingCockpitState:
             holdout = self._integer(
                 draft.holdout_seed_pairs,
                 "holdout_seed_pairs",
-                "Validation seed pairs",
+                self.language.text("training_validation_seed_pairs"),
                 1,
                 10_000,
                 errors,
@@ -431,9 +432,7 @@ class TrainingCockpitState:
             known_ids = {str(card.id) for card in self.card_catalog}
             unknown = set(request.banned_card_ids) - known_ids
             if unknown:
-                errors["banned_card_ids"] = (
-                    f"Unknown banned card: {sorted(unknown)[0]}"
-                )
+                errors["banned_card_ids"] = self.language.text("cockpit_unknown_banned", card=sorted(unknown)[0])
                 return CockpitValidation(errors, None)
             banned = set(request.banned_card_ids)
             capacity = sum(
@@ -444,9 +443,7 @@ class TrainingCockpitState:
                 <= request.max_card_power
             )
             if capacity < MIN_DECK_SIZE:
-                errors["banned_card_ids"] = (
-                    f"Card level and bans leave fewer than {MIN_DECK_SIZE} legal deck slots"
-                )
+                errors["banned_card_ids"] = self.language.text("cockpit_no_capacity", count=MIN_DECK_SIZE)
                 return CockpitValidation(errors, None)
         return CockpitValidation(errors, request)
 
@@ -458,7 +455,7 @@ class TrainingCockpitState:
 
     def workload(self):
         validation = self.validate()
-        return training_workload(validation.request) if validation.request else None
+        return training_workload(validation.request, self.language) if validation.request else None
 
 
 @dataclass(frozen=True)

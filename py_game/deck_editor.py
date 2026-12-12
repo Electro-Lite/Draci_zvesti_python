@@ -66,7 +66,7 @@ class DeckBuilderMenu(Menu):
         self.focused_card = None
         self.detail = CardDetailOverlay()
         self.dirty = bool(source_deck)
-        self.message = "Could not load this deck" if self.load_error else ""
+        self.message = self.tr("decks_load_failed") if self.load_error else ""
         self.message_error = self.load_error
         self.advisor_options = discover_advisors()
         self.advisor_index = 0
@@ -185,7 +185,7 @@ class DeckBuilderMenu(Menu):
                 "editor_remove_cards",
                 count=max(0, len(self.deck_cards) - MAX_DECK_SIZE),
             )
-        return reason
+        return self.translate(reason)
 
     def _change_count(self, card, delta):
         if delta > 0:
@@ -202,7 +202,7 @@ class DeckBuilderMenu(Menu):
             self.deck_cards.pop(index)
         self.selected_card_id = card_key(card)
         self._sync_dirty()
-        self._set_message(deck_validation(self.deck_cards)[1])
+        self._set_message(self._validation_label(*deck_validation(self.deck_cards)))
         if self.advisor is not None:
             self._refresh_advice()
         return True
@@ -231,7 +231,7 @@ class DeckBuilderMenu(Menu):
     def _save(self):
         valid, reason = deck_validation(self.deck_cards)
         if not valid:
-            self._set_message(reason, True)
+            self._set_message(self._validation_label(valid, reason), True)
             return False
         if not self.deck_name.strip():
             name = self.prompt_text(self.tr("editor_deck_name"), "", max_length=64)
@@ -241,14 +241,14 @@ class DeckBuilderMenu(Menu):
         else:
             self.deck_name = self.deck_name.strip()
         if not self.deck_name:
-            self._set_message("Deck name cannot be blank", True)
+            self._set_message(self.tr("decks_blank_name"), True)
             return False
         fresh_id = self.current_deck_id or f"user_{uuid4().hex}"
         deck = self._deck_from_state(fresh_id=fresh_id)
         try:
             self.db.save_deck(deck, is_ai=False)
         except Exception as error:
-            self._set_message(f"Save failed: {error}", True)
+            self._set_message(self.tr("editor_save_failed", error=self.translate(str(error))), True)
             return False
         self.current_deck_id = deck.id
         self.unsaved_copy = False
@@ -272,11 +272,11 @@ class DeckBuilderMenu(Menu):
         try:
             self.advisor = DeckAdvisor(option.path)
             self.advice = self.advisor.score_cards(self.deck_cards, self._available_cards())
-            self._set_message(f"Advisor: {option.path.stem}")
+            self._set_message(self.tr("editor_advisor_label", name=option.path.stem))
         except Exception as error:
             self.advisor = None
             self.advisor_index = 0
-            self._set_message(f"Advisor unavailable: {error}", True)
+            self._set_message(self.tr("editor_advisor_unavailable", error=error), True)
 
     def _cycle_advisor(self):
         self.advisor_index = (self.advisor_index + 1) % len(self.advisor_options)
@@ -480,10 +480,10 @@ class DeckBuilderMenu(Menu):
         try:
             loaded = self.db.load_deck(self.current_deck_id)
         except Exception as error:
-            self._set_message(f"Load failed: {error}", True)
+            self._set_message(self.tr("editor_load_failed", error=self.translate(str(error))), True)
             return
         if loaded is None:
-            self._set_message("Could not load this deck", True)
+            self._set_message(self.tr("decks_load_failed"), True)
             return
         self.deck_name = loaded.name
         self.deck_description = loaded.description
@@ -493,7 +493,7 @@ class DeckBuilderMenu(Menu):
         self.load_error = False
         self._original = self._snapshot()
         self.dirty = False
-        self._set_message("Deck loaded")
+        self._set_message(self.tr("editor_loaded"))
 
     def _draw_search(self):
         rect = pg.Rect(self.search_rect.x, self.search_rect.y, self.search_rect.width, self.search_rect.height)

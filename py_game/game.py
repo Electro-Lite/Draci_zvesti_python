@@ -211,18 +211,19 @@ class Game():
             try:
                 labels = ", ".join(job.job_id for job in running_jobs[:2])
                 if len(running_jobs) > 2:
-                    labels += f" and {len(running_jobs) - 2} more"
+                    labels = self.tr("quit_training_more", labels=labels, count=len(running_jobs) - 2)
                 menu = self.curr_menu
                 confirmed = bool(
                     menu
                     and menu.confirm_action(
-                        "Training is still running",
+                        self.tr("quit_training_title"),
                         (
                             labels,
-                            "Quitting will stop the UI-owned training process.",
-                            "Saved generations and artifacts will remain available.",
+                            self.tr("quit_training_stops"),
+                            self.tr("quit_training_kept"),
                         ),
-                        confirm_label="Stop and quit",
+                        confirm_label=self.tr("quit_training_confirm"),
+                        destructive=True,
                     )
                 )
             finally:
@@ -270,6 +271,9 @@ class Game():
 
     def tr(self, key: str, **values) -> str:
         return self.language.text(key, **values)
+
+    def translate(self, message: str) -> str:
+        return self.language.translate(message)
 
     def reset_keys(self):
         self.UP_KEY, self.DOWN_KEY    = False, False
@@ -719,18 +723,18 @@ class Game():
 
         text_x = image_rect.right + metrics.margin
         text_width = rect.right - metrics.margin - text_x
-        name = str(card_view.get("name", card_view.get("id", "Card")))
+        name = str(card_view.get("name", card_view.get("id", self.tr("card_default_name"))))
         self.draw_text_left(name, metrics.font_normal, text_x, rect.y + metrics.margin + metrics.font_normal // 2, self.palette.accent, text_width)
         self.draw_text_left(
-            f"ATK {card_view.get('dmg', 0)}  •  HP {card_view.get('hp', 0)}",
+            self.tr("card_stats", attack=card_view.get("dmg", 0), health=card_view.get("hp", 0)),
             metrics.font_small,
             text_x,
             rect.y + metrics.margin + metrics.font_normal + metrics.gap,
             self.palette.text,
             text_width,
         )
-        ability_name = str(card_view.get("ability_name", "")).strip()
-        ability_description = str(card_view.get("ability_description", "")).strip()
+        ability_name = self.translate(str(card_view.get("ability_name", "")).strip())
+        ability_description = self.translate(str(card_view.get("ability_description", "")).strip())
         text_y = rect.y + metrics.margin + metrics.font_normal + metrics.font_small + metrics.gap * 3
         if ability_name:
             self.draw_text_left(
@@ -752,7 +756,7 @@ class Game():
                 max_lines=max(3, (rect.bottom - metrics.margin - text_y) // max(1, metrics.font_small)),
             )
         self.draw_text_left(
-            "Click elsewhere to close",
+            self.tr("card_close_hint"),
             max(10, metrics.font_small - 2),
             text_x,
             rect.bottom - metrics.margin,
@@ -820,16 +824,16 @@ class Game():
         score = f"{self.tr('match_you')} {state.get('local', {}).get('score', 0)}  —  {state.get('opponent', {}).get('score', 0)} {self.tr('match_rival')}"
         self.draw_text_left(score, metrics.font_normal, metrics.margin, header.centery)
         battle_event = state.get("battle") or {}
+        phase_title = self._battle_titles().get(battle_event.get("phase"))
         prompt = (
-            self.tr("match_dragon_battle") + " • "
-            + str(battle_event.get("phase", "battle")).replace("_", " ").title()
+            self.tr("match_dragon_battle") + (" • " + phase_title.capitalize() if phase_title else "")
             if state.get("game_state") == "BATTLE"
             else self.interaction_message or self._choice_prompt(choice_type)
         )
         option_labels = tuple(getattr(self, "current_option_labels", ()) or ())
         if choice_type == "target" and option_labels:
             prompt = self.tr("match_choose") + ": " + "  •  ".join(
-                f"{index + 1} {label}" for index, label in enumerate(option_labels)
+                f"{index + 1} {self.translate(label)}" for index, label in enumerate(option_labels)
             )
         self.draw_text(
             prompt,
@@ -985,7 +989,7 @@ class Game():
                     border_radius=RADIUS_SM,
                 )
                 self.draw_text(
-                    option_labels[index],
+                    self.translate(option_labels[index]),
                     max(10, metrics.font_small),
                     label_rect.centerx,
                     label_rect.centery,
@@ -1072,12 +1076,12 @@ class Game():
                 x += button_w + metrics.gap
         else:
             keyboard_hint = {
-                "position": "Left / Right choose a legal slot  •  Enter places the card",
-                "target": "Left / Right choose a target  •  Enter confirms",
-                "ability_card": "Left / Right choose a card  •  Enter confirms",
+                "position": self.tr("hint_position"),
+                "target": self.tr("hint_target"),
+                "ability_card": self.tr("hint_ability_card"),
             }.get(choice_type)
             self.draw_text(
-                "Battle resolving step by step • watch the board values"
+                self.tr("hint_battle")
                 if state.get("game_state") == "BATTLE"
                 else keyboard_hint or notice or self.tr("match_waiting"),
                 metrics.font_small,
@@ -1148,7 +1152,7 @@ class Game():
         pygame.draw.circle(self.display, self.palette.panel, center, radius + 4)
         pygame.draw.circle(self.display, self.palette.danger, center, radius)
         pygame.draw.circle(self.display, self.palette.text, center, radius, 2)
-        self.draw_text("DRG", max(9, self.layout.font_small - 3), center[0], center[1], self.palette.text)
+        self.draw_text(self.tr("battle_dragon_marker"), max(9, self.layout.font_small - 3), center[0], center[1], self.palette.text)
 
     def _draw_battle_health(self, rect, card, color):
         hp = int((card or {}).get("hp", 0))
@@ -1161,11 +1165,25 @@ class Game():
             pygame.draw.rect(self.display, color, fill, border_radius=RADIUS_SM)
         pygame.draw.rect(self.display, self.palette.border, rect, BORDER_HAIRLINE, border_radius=RADIUS_SM)
         self.draw_text(
-            f"HP {max(0, hp)} / {maximum}",
+            self.tr("battle_hp", hp=max(0, hp), maximum=maximum),
             max(11, self.layout.font_small - 2),
             rect.centerx,
             rect.centery,
         )
+
+    def _battle_titles(self):
+        """Heading of each dragon-battle phase."""
+        return {
+            BattlePhase.REVEAL: self.tr("battle_title_reveal"),
+            BattlePhase.DRAGON_ABILITY: self.tr("battle_title_dragon_ability"),
+            BattlePhase.VERSUS: self.tr("battle_title_versus"),
+            BattlePhase.IMPACT: self.tr("battle_title_impact"),
+            BattlePhase.STALEMATE: self.tr("battle_title_stalemate"),
+            BattlePhase.CARD_DEFEATED: self.tr("battle_title_card_defeated"),
+            BattlePhase.DRAGON_DEFEATED: self.tr("battle_title_dragon_defeated"),
+            BattlePhase.DRAGON_SURVIVED: self.tr("battle_title_dragon_survived"),
+            BattlePhase.FANATIC_TIEBREAK: self.tr("battle_title_fanatic_tiebreak"),
+        }
 
     def _draw_battle_presentation(self, state, opponent_zone):
         """Render a compact combat HUD while keeping the whole board visible."""
@@ -1176,17 +1194,7 @@ class Game():
 
         event = state.get("battle") or {}
         phase = event.get("phase", BattlePhase.REVEAL)
-        titles = {
-            BattlePhase.REVEAL: "DRAGON AWAKENS",
-            BattlePhase.DRAGON_ABILITY: "DRAGON POWER",
-            BattlePhase.VERSUS: "CHALLENGER ENTERS",
-            BattlePhase.IMPACT: "CLASH",
-            BattlePhase.STALEMATE: "DRAGON ADVANCES",
-            BattlePhase.CARD_DEFEATED: "CARD ELIMINATED",
-            BattlePhase.DRAGON_DEFEATED: "DRAGON DEFEATED",
-            BattlePhase.DRAGON_SURVIVED: "DRAGON SURVIVES",
-            BattlePhase.FANATIC_TIEBREAK: "DRAGON FANATIC WINS",
-        }
+        titles = self._battle_titles()
         title_color = (
             self.palette.success
             if phase in (BattlePhase.DRAGON_DEFEATED, BattlePhase.FANATIC_TIEBREAK)
@@ -1234,7 +1242,7 @@ class Game():
                 border_radius=RADIUS,
             )
             self.draw_text(
-                "Waiting",
+                self.tr("battle_waiting"),
                 max(10, metrics.font_small - 2),
                 challenger_rect.centerx,
                 challenger_rect.centery,
@@ -1245,7 +1253,7 @@ class Game():
         center_right = challenger_rect.x - metrics.gap
         center_width = max(1, center_right - center_left)
         self.draw_text(
-            titles.get(phase, "DRAGON BATTLE"),
+            titles.get(phase, self.tr("battle_title_default")),
             metrics.font_normal,
             center_left + center_width // 2,
             panel.y + metrics.gap + metrics.font_normal // 2,
@@ -1256,7 +1264,7 @@ class Game():
             "local",
             "opponent",
         ):
-            award_text = "POINT FOR YOU" if point_for == "local" else "POINT FOR RIVAL"
+            award_text = self.tr("battle_point_you" if point_for == "local" else "battle_point_rival")
             award_color = self.palette.success if point_for == "local" else self.palette.danger
             award = pygame.Rect(
                 center_left + metrics.gap,
@@ -1267,7 +1275,18 @@ class Game():
             pygame.draw.rect(self.display, award_color, award, border_radius=RADIUS_SM)
             self.draw_text(award_text, max(10, metrics.font_small - 1), award.centerx, award.centery, self.palette.background)
         if not point_for:
-            message = str(event.get("message") or "The battle is unfolding")
+            narration = {
+                BattlePhase.REVEAL: "battle_message_reveal",
+                BattlePhase.VERSUS: "battle_message_versus",
+                BattlePhase.IMPACT: "battle_message_impact",
+                BattlePhase.STALEMATE: "battle_message_stalemate",
+                BattlePhase.CARD_DEFEATED: "battle_message_card_defeated",
+                BattlePhase.DRAGON_SURVIVED: "battle_message_dragon_survived",
+            }
+            if phase in narration:
+                message = self.tr(narration[phase], dragon=dragon.get("name", ""), card=(challenger or {}).get("name", ""))
+            else:
+                message = self.translate(str(event.get("message") or self.tr("battle_unfolding")))
             self.draw_text(
                 message,
                 max(11, metrics.font_small - 1),
@@ -1342,7 +1361,7 @@ class Game():
         self.draw_match_state(
             state,
             choice_type,
-            notice="Escape opens leave confirmation",
+            notice=self.tr("hint_leave_escape"),
             mark_current_player=hotseat,
         )
 
@@ -1436,7 +1455,7 @@ class Game():
 
         title_y = lock_center[1] + lock_size + metrics.gap
         self.draw_text(
-            "Pass the device",
+            self.tr("handoff_title"),
             metrics.font_large,
             panel.centerx,
             title_y,
@@ -1444,14 +1463,14 @@ class Game():
             heading=True,
         )
         self.draw_text(
-            f"Player {player_id}'s turn",
+            self.tr("handoff_turn", number=player_id),
             metrics.font_normal,
             panel.centerx,
             title_y + metrics.font_large,
             self.palette.accent,
         )
         self.draw_text(
-            "The board and both hands are hidden during the handoff.",
+            self.tr("handoff_hidden"),
             metrics.font_small,
             panel.centerx,
             title_y + metrics.font_large + metrics.font_normal * 2,
@@ -1470,13 +1489,13 @@ class Game():
             self.display, self.palette.selected, ready, BORDER_SELECTED, border_radius=RADIUS
         )
         self.draw_text(
-            "I have the device · Enter",
+            self.tr("handoff_ready"),
             metrics.font_normal,
             ready.centerx,
             ready.centery,
         )
         self.draw_text(
-            "Escape opens the leave-match confirmation",
+            self.tr("handoff_leave_hint"),
             max(9, metrics.font_small - 2),
             panel.centerx,
             panel.bottom - metrics.margin,
@@ -1487,8 +1506,8 @@ class Game():
         if self.logic_error:
             self.draw_background()
             self.draw_notice_overlay(
-                "Match could not continue",
-                f"{self.logic_error}  •  Enter or click to return",
+                self.tr("match_could_not_continue"),
+                f"{self.translate(self.logic_error)}  •  {self.tr('notice_return')}",
             )
         elif self.changing_player:
             self.draw_hotseat_handoff(self.p1.id)
@@ -1519,10 +1538,10 @@ class Game():
             if position in legal_positions:
                 if strategy.set_choice(ChoiceType.POSITION, position):
                     self.pending_drop_position = None
-                    self.interaction_message = "Card placed"
+                    self.interaction_message = self.tr("interaction_card_placed")
                 return
             self.pending_drop_position = None
-            self.interaction_message = "That board slot is no longer available"
+            self.interaction_message = self.tr("interaction_slot_unavailable")
 
         for event in self.events:
             if (
@@ -1576,11 +1595,11 @@ class Game():
                         self.selected_card,
                     )
                     if accepted:
-                        self.interaction_message = "Card committed — placing it on the board"
+                        self.interaction_message = self.tr("interaction_card_committed")
                     else:
                         self.pending_drop_position = None
                 elif was_dragging:
-                    self.interaction_message = "Drop on a highlighted empty board slot"
+                    self.interaction_message = self.tr("interaction_drop_on_slot")
 
         if not self.mouse_clicked:
             return
@@ -1701,11 +1720,11 @@ class Game():
                 if self._hotseat_handoff_confirmed():
                     self.changing_player = False
                 elif self.BACK_KEY:
-                    if self.confirm_dialog("Leave the active match?"):
+                    if self.confirm_dialog(self.tr("leave_match_title")):
                         self._leave_match(logic_thread, (logic_p1, logic_p2))
                         return
             elif self.BACK_KEY:
-                if self.confirm_dialog("Leave the active match?"):
+                if self.confirm_dialog(self.tr("leave_match_title")):
                     self._leave_match(logic_thread, (logic_p1, logic_p2))
                     return
             elif not self.board.game_running and (self.START_KEY or self.mouse_clicked):
@@ -1832,7 +1851,7 @@ class Game():
                 logic_p1.choice_strategy.exit_thread()
                 self.board.game_running = False
             if self.BACK_KEY:
-                if self.confirm_dialog(f"Leave the active {network_label} match?"):
+                if self.confirm_dialog(self.tr("leave_network_match_title", label=network_label)):
                     self.logic_error = "Host ended the match"
                     try:
                         host.peer.send(
@@ -1893,7 +1912,7 @@ class Game():
             if show_latency and host.peer:
                 self._draw_network_latency(host.peer)
             if self.logic_error:
-                self.draw_notice_overlay(f"{network_label} match interrupted", self.logic_error)
+                self.draw_notice_overlay(self.tr("network_match_interrupted", label=network_label), self.logic_error)
             self.window.blit(self.display, (0, 0))
             pygame.display.update()
             self.reset_keys()
@@ -1978,7 +1997,7 @@ class Game():
                 self.draw_match_state(
                     state,
                     choice_type,
-                    notice="Waiting for the host" if not request else "",
+                    notice=self.tr("match_waiting_host") if not request else "",
                     return_destination="lobby",
                     battle_continue_owner="host",
                 )
@@ -1987,15 +2006,15 @@ class Game():
                     if sent:
                         request = None
                 if self.logic_error:
-                    self.draw_notice_overlay(f"{network_label} connection", self.logic_error)
+                    self.draw_notice_overlay(self.tr("network_connection", label=network_label), self.logic_error)
             else:
                 self.draw_background()
-                self.draw_text("Waiting for the host…", self.TEXT_LARGE, self.DISPLAY_W // 2, self.DISPLAY_H // 2)
+                self.draw_text(self.tr("match_waiting_host") + "…", self.TEXT_LARGE, self.DISPLAY_W // 2, self.DISPLAY_H // 2)
 
             if show_latency and client.peer:
                 self._draw_network_latency(client.peer)
 
-            if self.BACK_KEY and self.confirm_dialog(f"Leave the active {network_label} match?"):
+            if self.BACK_KEY and self.confirm_dialog(self.tr("leave_network_match_title", label=network_label)):
                 try:
                     client.peer.send(
                         MessageType.DISCONNECT,
@@ -2084,7 +2103,7 @@ class Game():
                     self.interaction_message = ""
                     return True
                 if was_dragging:
-                    self.interaction_message = "Drop on a highlighted empty board slot"
+                    self.interaction_message = self.tr("interaction_drop_on_slot")
 
         if self.LEFT_KEY or self.RIGHT_KEY:
             if choice_type in ("card", "play_or_pass", "ability_card") and legal:
@@ -2161,7 +2180,7 @@ class Game():
         pygame.draw.rect(self.display, self.palette.panel, rect, border_radius=RADIUS_LG)
         pygame.draw.rect(self.display, color, rect, BORDER, border_radius=RADIUS_LG)
         self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3, color, heading=True)
-        self.draw_text(detail, metrics.font_normal, panel.center[0], panel.y + panel.height * 2 // 3)
+        self.draw_text(self.translate(detail), metrics.font_normal, panel.center[0], panel.y + panel.height * 2 // 3)
 
     def confirm_dialog(self, title):
         selected = False
@@ -2183,7 +2202,7 @@ class Game():
             pygame.draw.rect(self.display, self.palette.panel, rect, border_radius=RADIUS_LG)
             pygame.draw.rect(self.display, self.palette.border, rect, BORDER, border_radius=RADIUS_LG)
             self.draw_text(title, metrics.font_large, panel.center[0], panel.y + panel.height // 3, heading=True)
-            labels = (("Cancel", False), ("Leave", True))
+            labels = ((self.tr("cancel"), False), (self.tr("leave"), True))
             button_w = (panel.width - metrics.margin * 2 - metrics.gap) // 2
             for index, (label, value) in enumerate(labels):
                 button = pygame.Rect(

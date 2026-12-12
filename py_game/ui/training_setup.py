@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from neat_ai.training_plan import matchup_checkpoints
+from py_game.language import EnglishLanguage
 from py_game.training_service import TrainingKind, TrainingRequest
 
 
@@ -54,10 +55,11 @@ def presets_for(kind: TrainingKind) -> tuple[TrainingPreset, ...]:
     return BUILDER_PRESETS
 
 
-def training_workload(request: TrainingRequest) -> TrainingWorkload:
+def training_workload(request: TrainingRequest, language=None) -> TrainingWorkload:
     """Describe scheduled work without pretending to predict wall-clock cost."""
+    text = (language or EnglishLanguage()).text
     comparison_prefix = (
-        "Exploratory · " if request.evaluation_games < 1_000 else ""
+        text("workload_exploratory") if request.evaluation_games < 1_000 else ""
     )
     if request.kind in {TrainingKind.PLAYER_DECK, TrainingKind.COUNTER_V2}:
         controller_games = request.evaluator_generations * (15 * 15)
@@ -66,19 +68,20 @@ def training_workload(request: TrainingRequest) -> TrainingWorkload:
         )
         total_games = controller_games + candidate_games
         return TrainingWorkload(
-            headline=f"{comparison_prefix}About {total_games:,} simulated games",
+            headline=comparison_prefix + text("training_simulated_games", count=f"{total_games:,}"),
             details=(
-                (
-                    f"{request.outer_generations} persistent counter-deck generations · "
-                    + (
-                        "20 direct composition candidates each"
+                text(
+                    "workload_counter_generations",
+                    count=request.outer_generations,
+                    candidates=text(
+                        "workload_candidates_direct"
                         if request.kind == TrainingKind.COUNTER_V2
-                        else "up to 20 NEAT-built legal candidates each"
-                    )
+                        else "workload_candidates_neat"
+                    ),
                 ),
-                f"{request.evaluator_generations} persistent controller generations · about {controller_games:,} learning games",
-                f"{request.evaluation_games} validation games per candidate · {candidate_games:,} counter tests",
-                "Planned validation assumes all 20 generated decks are legal; 1,000 games per candidate is the comparison target.",
+                text("workload_controller_generations", count=request.evaluator_generations, games=f"{controller_games:,}"),
+                text("workload_validation_games", each=request.evaluation_games, total=f"{candidate_games:,}"),
+                text("workload_counter_note"),
             ),
         )
 
@@ -90,12 +93,12 @@ def training_workload(request: TrainingRequest) -> TrainingWorkload:
         training_games = request.evaluator_generations * (15 * 15) * 2
         total_games = training_games + checkpoint_games
         return TrainingWorkload(
-            headline=f"{comparison_prefix}About {total_games:,} simulated games",
+            headline=comparison_prefix + text("training_simulated_games", count=f"{total_games:,}"),
             details=(
-                f"Two controller populations coevolve for {request.evaluator_generations} generations · about {training_games:,} paired-seat learning games",
-                f"{len(checkpoints)} win-rate checkpoints · {checkpoint_games:,} seat-balanced evaluation games",
-                f"{request.workers} workers · checkpoints at generations {', '.join(map(str, checkpoints))}",
-                "1,000 games per checkpoint is the comparison target; workload is not an ETA or certainty guarantee.",
+                text("workload_matchup_populations", generations=request.evaluator_generations, games=f"{training_games:,}"),
+                text("workload_matchup_checkpoints", count=len(checkpoints), games=f"{checkpoint_games:,}"),
+                text("workload_matchup_workers", workers=request.workers, generations=", ".join(map(str, checkpoints))),
+                text("workload_matchup_note"),
             ),
         )
 
@@ -108,23 +111,23 @@ def training_workload(request: TrainingRequest) -> TrainingWorkload:
     )
     evolution_details = (
         (
-            f"20 unique legal compositions per generation · direct crossover and mutation",
-            f"{request.evaluator_generations} controller generations per distinct deck matchup",
-            f"Each composition faces up to {request.matches_per_genome} rivals · {request.holdout_seed_pairs} holdout pairs",
+            text("workload_v2_compositions"),
+            text("workload_v2_controller", count=request.evaluator_generations),
+            text("workload_v2_rivals", matches=request.matches_per_genome, pairs=request.holdout_seed_pairs),
         )
         if request.kind == TrainingKind.DECK_POOL_V2
         else (
-            "20 NEAT deck-builder genomes construct candidate decks per generation",
-            f"{request.evaluator_generations} controller generations per generated-deck matchup",
-            f"Each builder faces up to {request.matches_per_genome} rivals · {request.holdout_seed_pairs} holdout pairs",
+            text("workload_v1_genomes"),
+            text("workload_v1_controller", count=request.evaluator_generations),
+            text("workload_v1_rivals", matches=request.matches_per_genome, pairs=request.holdout_seed_pairs),
         )
     )
     return TrainingWorkload(
-        headline=f"{outer_matchups:,} outer matchups plus nested controller training",
+        headline=text("workload_evolution_headline", count=f"{outer_matchups:,}"),
         details=(
-            f"{len(request.seeds)} seed run(s) · {request.outer_generations} outer generations",
+            text("workload_evolution_seeds", seeds=len(request.seeds), outer=request.outer_generations),
             *evolution_details,
-            "Deck evolution is substantially more expensive than player-controller training.",
+            text("workload_evolution_note"),
         ),
     )
 

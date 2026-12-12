@@ -24,7 +24,7 @@ class OnlineMenu(Menu):
         super().__init__(game)
         self.mode = "connecting"
         self.selected = 0
-        self.message = "Connecting to the online lobby server…"
+        self.message = self.tr("online_connecting_server")
         self.message_color = self.game.palette.muted
         self.session = OnlineClient()
         self.connected = False
@@ -63,25 +63,25 @@ class OnlineMenu(Menu):
 
     def _deck_label(self, deck_id: str | None) -> str:
         if not deck_id:
-            return "No valid decks"
+            return self.tr("lobby_no_valid_decks")
         return next(
             (name for current_id, name in self.deck_options if current_id == deck_id),
             deck_id,
         )
 
     def _set_error(self, value: str) -> None:
-        self.message = value
+        self.message = self.translate(value)
         self.message_color = self.game.palette.danger
 
     def _send(self, message_type, payload=None, **metadata) -> bool:
         if not self.session.peer:
-            self._set_error("The online server is not connected")
+            self._set_error(self.tr("online_not_connected"))
             return False
         try:
             self.session.peer.send(message_type, payload or {}, **metadata)
             return True
         except ConnectionError:
-            self._set_error("The online server connection was lost")
+            self._set_error(self.tr("online_connection_lost"))
             return False
 
     def _browser_page_size(self) -> int:
@@ -100,57 +100,57 @@ class OnlineMenu(Menu):
 
     def _rows(self) -> list[str]:
         if self.mode == "connecting":
-            return ["Connecting…", "Back"]
+            return [self.tr("lobby_connecting"), self.tr("back")]
         if self.mode == "error":
-            return ["Retry connection", "Back"]
+            return [self.tr("online_retry"), self.tr("back")]
         if self.mode == "browser":
-            rows = ["Create lobby", "Refresh lobby list"]
+            rows = [self.tr("online_create_lobby"), self.tr("online_refresh")]
             for item in self._visible_lobbies():
-                name = str(item.get("name", "Lobby"))
-                host = str(item.get("host_name", "Host"))
+                name = str(item.get("name", self.tr("online_unnamed_lobby")))
+                host = str(item.get("host_name", self.tr("lobby_default_host")))
                 if self.game.DISPLAY_W < 900:
                     name = name[:20]
                     host = host[:12]
                 rows.append(
-                    f"{'[Locked]' if item.get('protected') else '[Open]'} "
+                    f"{self.tr('online_locked' if item.get('protected') else 'online_open')} "
                     f"{name} — {host}"
                 )
             if self._browser_page_count() > 1:
                 rows.extend(
                     (
-                        f"Previous page ({self.browser_page + 1}/{self._browser_page_count()})",
-                        f"Next page ({self.browser_page + 1}/{self._browser_page_count()})",
+                        self.tr("online_previous_page", page=self.browser_page + 1, pages=self._browser_page_count()),
+                        self.tr("online_next_page", page=self.browser_page + 1, pages=self._browser_page_count()),
                     )
                 )
-            rows.append("Back")
+            rows.append(self.tr("back"))
             return rows
         if self.mode == "host_lobby":
             state = self.lobby.state
             deck = self._deck_label(self.deck_ids[self.deck_index] if self.deck_ids else None)
             guest = (
-                f"{state.guest.name} — {'Ready' if state.guest.ready else 'Not ready'}"
+                self.tr("lobby_guest_is_ready" if state.guest.ready else "lobby_guest_not_ready", name=state.guest.name)
                 if state.guest
-                else "Waiting for player…"
+                else self.tr("lobby_waiting_player")
             )
             return [
-                f"Host deck: {deck}",
-                f"Host ready: {'Yes' if state.host.ready else 'No'}",
-                f"Guest: {guest}",
-                "Start match" if state.can_start else "Waiting for both players",
-                "Close lobby",
+                self.tr("lobby_host_deck", deck=deck),
+                self.tr("lobby_host_ready", answer=self.tr("yes" if state.host.ready else "no")),
+                self.tr("lobby_guest", guest=guest),
+                self.tr("lobby_start_match" if state.can_start else "lobby_waiting_both"),
+                self.tr("online_close_lobby"),
             ]
         if self.mode == "guest_lobby":
             deck = self._deck_label(self.deck_ids[self.deck_index] if self.deck_ids else None)
             host = (self.remote_lobby or {}).get("host") or {}
             return [
-                f"Guest deck: {deck}",
-                f"Guest ready: {'Yes' if self.guest_ready else 'No'}",
-                f"Host: {host.get('name', (self.online_lobby or {}).get('host_name', 'Host'))}",
-                f"Host ready: {'Yes' if host.get('ready') else 'No'}",
-                "Waiting for host to start",
-                "Leave lobby",
+                self.tr("lobby_guest_deck", deck=deck),
+                self.tr("lobby_guest_ready", answer=self.tr("yes" if self.guest_ready else "no")),
+                self.tr("lobby_host_name", name=host.get("name", (self.online_lobby or {}).get("host_name", self.tr("lobby_default_host")))),
+                self.tr("lobby_host_ready", answer=self.tr("yes" if host.get("ready") else "no")),
+                self.tr("lobby_waiting_host"),
+                self.tr("lobby_leave"),
             ]
-        return ["Back"]
+        return [self.tr("back")]
 
     def _enabled(self) -> list[bool]:
         enabled = [True] * len(self._rows())
@@ -177,13 +177,13 @@ class OnlineMenu(Menu):
             self.connected = True
             self.mode = "browser"
             self.selected = 0
-            self.message = "Connected to the lobby server"
+            self.message = self.tr("online_connected")
             self.message_color = self.game.palette.success
             self._request_lobbies()
         elif message_type == MessageType.LOBBY_LIST:
             self.lobbies = list(payload.get("lobbies") or [])
             self.browser_page = min(self.browser_page, self._browser_page_count() - 1)
-            self.message = "Lobby refreshed"
+            self.message = self.tr("online_refreshed")
             self.message_color = self.game.palette.success
         elif message_type == MessageType.SERVER_STATUS:
             self.server_status = payload
@@ -209,7 +209,7 @@ class OnlineMenu(Menu):
                     self.lobby.state.guest = None
                     self.lobby.guest_deck = None
                     self.lobby.state.status = LobbyStatus.WAITING_FOR_PLAYER
-                self.message = "Lobby created; waiting for another player"
+                self.message = self.tr("online_lobby_created")
             else:
                 self.mode = "guest_lobby"
                 if not self._guest_handshake_sent:
@@ -219,17 +219,17 @@ class OnlineMenu(Menu):
                         request_id=uuid4().hex,
                     )
                     self._guest_handshake_sent = True
-                self.message = "Joined lobby; completing player handshake…"
+                self.message = self.tr("online_joined")
             self.message_color = self.game.palette.success
         elif message_type == MessageType.ONLINE_LOBBY_CLOSED:
             self._reset_to_browser()
-            self._set_error(str(payload.get("reason", "The lobby was closed")))
+            self._set_error(str(payload.get("reason", self.tr("online_lobby_closed"))))
 
     def _handle_relay_message(self, message) -> None:
         payload = message.payload or {}
         message_type = MessageType(message.type)
         if message_type == MessageType.ERROR:
-            self._set_error(str(payload.get("message", "Online request failed")))
+            self._set_error(str(payload.get("message", self.tr("online_request_failed"))))
             return
         if self.role == LobbyRole.HOST and self.lobby:
             if message_type == MessageType.START_MATCH:
@@ -264,25 +264,25 @@ class OnlineMenu(Menu):
                             self.deck_ids[self.deck_index]
                         )
                         self._send(MessageType.SELECT_DECK, {"deck": descriptor})
-                        self.message = "Lobby connected; sharing selected deck…"
+                        self.message = self.tr("online_sharing_deck")
                     except (ValueError, RuntimeError) as error:
                         self._set_error(str(error))
                         return
                 else:
-                    self.message = "Online lobby ready"
+                    self.message = self.tr("online_lobby_ready")
                 self.message_color = self.game.palette.success
             elif message_type == MessageType.START_MATCH:
                 self._match_started = True
                 self.game.lan_client_game_loop(
                     self.session,
                     payload,
-                    network_label="Online",
+                    network_label=self.tr("play_online"),
                     show_latency=True,
                 )
                 self._match_started = False
             elif message_type == MessageType.DISCONNECT:
                 self._reset_to_browser()
-                self._set_error(str(payload.get("reason", "The host disconnected")))
+                self._set_error(str(payload.get("reason", self.tr("online_host_disconnected"))))
 
     def _poll_network(self) -> None:
         for event in self.session.poll_control():
@@ -307,16 +307,16 @@ class OnlineMenu(Menu):
                 if self.run_display:
                     self.mode = "error"
                     self.selected = 0
-                    self._set_error(event.detail or "The online server disconnected")
+                    self._set_error(event.detail or self.tr("online_server_disconnected"))
                 break
 
     def _create_lobby(self) -> None:
-        default_name = f"{self.game.settings.player_name}'s lobby"
-        name = self._text_dialog("Lobby name", default_name, 40)
+        default_name = self.tr("online_lobby_name_default", player=self.game.settings.player_name)
+        name = self._text_dialog(self.tr("online_lobby_name_prompt"), default_name, 40)
         if name is None or not name.strip():
             return
         password = self._text_dialog(
-            "Password (empty creates a public lobby)",
+            self.tr("online_password_prompt"),
             "",
             64,
             masked=True,
@@ -328,13 +328,13 @@ class OnlineMenu(Menu):
             {"name": name.strip(), "password": password},
             request_id=uuid4().hex,
         )
-        self.message = "Creating lobby…"
+        self.message = self.tr("online_creating")
         self.message_color = self.game.palette.muted
 
     def _join_lobby(self, lobby: dict) -> None:
         password = ""
         if lobby.get("protected"):
-            password = self._text_dialog("Lobby password", "", 64, masked=True)
+            password = self._text_dialog(self.tr("online_lobby_password"), "", 64, masked=True)
             if password is None:
                 return
         self._guest_handshake_sent = False
@@ -343,12 +343,12 @@ class OnlineMenu(Menu):
             {"lobby_id": lobby.get("lobby_id"), "password": password},
             request_id=uuid4().hex,
         )
-        self.message = "Joining lobby…"
+        self.message = self.tr("online_joining")
         self.message_color = self.game.palette.muted
 
     def _cycle_deck(self, direction=1) -> None:
         if not self.deck_ids:
-            self._set_error("Create a valid deck before playing online")
+            self._set_error(self.tr("online_need_deck"))
             return
         self.deck_index = (self.deck_index + direction) % len(self.deck_ids)
         deck_id = self.deck_ids[self.deck_index]
@@ -373,7 +373,7 @@ class OnlineMenu(Menu):
         if self.lobby.guest_deck is None:
             self.lobby.state.guest.ready = False
             self.lobby._update_status()
-            self._set_error("The guest deck composition is unavailable; select it again")
+            self._set_error(self.tr("lobby_guest_deck_unavailable"))
             self._send(MessageType.LOBBY_STATE, self.lobby.state.public_payload())
             return
         import pygame as pg
@@ -393,7 +393,7 @@ class OnlineMenu(Menu):
             self.session,
             self.lobby,
             payload,
-            network_label="Online",
+            network_label=self.tr("play_online"),
             show_latency=True,
         )
         self._match_started = False
@@ -423,7 +423,7 @@ class OnlineMenu(Menu):
             self._create_lobby()
         elif self.selected == 1:
             self._request_lobbies()
-            self.message = "Lobby refreshed"
+            self.message = self.tr("online_refreshed")
             self.message_color = self.game.palette.success
         elif 2 <= self.selected < 2 + len(visible):
             self._join_lobby(visible[self.selected - 2])
@@ -466,7 +466,7 @@ class OnlineMenu(Menu):
                 self._cycle_deck(direction)
             elif self.selected == 1:
                 if not ((self.remote_lobby or {}).get("guest") or {}).get("deck_id"):
-                    self._set_error("Select a valid deck before becoming ready")
+                    self._set_error(self.tr("lobby_select_deck_first"))
                     return
                 self.guest_ready = not self.guest_ready
                 self._send(MessageType.READY, {"ready": self.guest_ready})
@@ -515,10 +515,11 @@ class OnlineMenu(Menu):
         connected = self.server_status.get("connected_players", 0)
         maximum = self.server_status.get("max_players", "?")
         matches = self.server_status.get("active_matches", 0)
+        load_label = {"low": self.tr("online_load_low"), "medium": self.tr("online_load_medium"), "high": self.tr("online_load_high")}.get(load, load)
         label = (
-            f"Server: {load}"
+            self.tr("online_server_status_compact", load=load_label)
             if self.game.DISPLAY_W < 900
-            else f"Server {load} • {connected}/{maximum} players • {matches} matches"
+            else self.tr("online_server_status", load=load_label, connected=connected, maximum=maximum, matches=matches)
         )
         self.game.draw_text_left(
             label,
@@ -557,13 +558,13 @@ class OnlineMenu(Menu):
                 break
             self.draw_background()
             subtitle = {
-                "connecting": f"Connecting to {Config.lobby_server_url}",
-                "error": "The server could not be reached",
-                "browser": "Create a lobby or join an open match",
-                "host_lobby": (self.online_lobby or {}).get("name", "Online lobby"),
-                "guest_lobby": (self.online_lobby or {}).get("name", "Online lobby"),
+                "connecting": self.tr("online_subtitle_connecting", url=Config.lobby_server_url),
+                "error": self.tr("online_subtitle_error"),
+                "browser": self.tr("online_subtitle_browser"),
+                "host_lobby": (self.online_lobby or {}).get("name", self.tr("online_default_lobby")),
+                "guest_lobby": (self.online_lobby or {}).get("name", self.tr("online_default_lobby")),
             }.get(self.mode, "")
-            self.draw_title("Online Match", subtitle)
+            self.draw_title(self.tr("online_title"), subtitle)
             self.draw_buttons()
             self.draw_message(self.message, self.message_color)
             self._draw_server_status()

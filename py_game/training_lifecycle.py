@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
+from py_game.language import EnglishLanguage
+
 
 ACTIVE_STATUSES = frozenset(
     {"pending", "running", "pausing", "paused", "stopping"}
@@ -98,13 +100,14 @@ def overall_progress(telemetry) -> float | None:
     return max(0.0, min(1.0, (generation - 1) / total))
 
 
-def eta_label(telemetry, duration_formatter) -> str:
+def eta_label(telemetry, duration_formatter, language=None) -> str:
     """Present a trainer ETA only while its telemetry is fresh enough."""
+    words = (language or EnglishLanguage()).text
     eta = getattr(telemetry, "eta_seconds", None)
     age = getattr(telemetry, "telemetry_age_seconds", None)
     if eta is None or (age is not None and age > 120):
-        return "Estimating…"
-    return f"About {duration_formatter(max(0.0, float(eta)))}"
+        return words("training_eta_estimating")
+    return words("training_eta_about", duration=duration_formatter(max(0.0, float(eta))))
 
 
 def mission_result_label(kind: str) -> str:
@@ -135,8 +138,9 @@ def mission_progress_name(kind: str) -> str:
     }.get(str(kind), "AI training")
 
 
-def progress_levels(kind: str, telemetry) -> tuple[tuple[str, str, float | None], ...]:
+def progress_levels(kind: str, telemetry, language=None) -> tuple[tuple[str, str, float | None], ...]:
     """Describe only hierarchy levels represented by current telemetry."""
+    words = (language or EnglishLanguage()).text
     generation = int(getattr(telemetry, "generation", 0) or 0)
     total_generations = int(getattr(telemetry, "total_generations", 0) or 0)
     completed = int(getattr(telemetry, "round_completed", 0) or 0)
@@ -152,10 +156,10 @@ def progress_levels(kind: str, telemetry) -> tuple[tuple[str, str, float | None]
     rows = []
     if total_generations:
         label = {
-            "player_deck": "Counter generations",
-            "matchup_evaluation": "Controller generations",
-            "deck_builder": "Outer generations",
-        }.get(str(kind), "Generations")
+            "player_deck": words("training_counter_generations"),
+            "matchup_evaluation": words("training_controller_generations"),
+            "deck_builder": words("training_outer_generations"),
+        }.get(str(kind), words("training_generations"))
         rows.append(
             (
                 label,
@@ -165,27 +169,27 @@ def progress_levels(kind: str, telemetry) -> tuple[tuple[str, str, float | None]
         )
     if total:
         if kind == "deck_builder":
-            label, unit = "Current deck-pairing queue", "pairings"
+            label, unit = words("training_pairing_queue"), "pairings"
         elif kind == "player_deck" and phase == "counter_controller_training":
-            label, unit = "Persistent controller training", "generations"
+            label, unit = words("progress_persistent_training"), "generations"
         elif kind == "player_deck":
-            label, unit = "Current candidate validation", "games"
+            label, unit = words("progress_candidate_validation"), "games"
         elif kind == "matchup_evaluation" and "checkpoint" in phase:
-            label, unit = "Current checkpoint evaluation", "games"
+            label, unit = words("progress_checkpoint_evaluation"), "games"
         else:
-            label, unit = "Current reported work", "units"
+            label, unit = words("progress_reported_work"), "units"
         rows.append(
             (
                 label,
-                f"{completed:,} / {total:,} {unit}",
+                words("progress_value", done=f"{completed:,}", total=f"{total:,}", unit=words(f"progress_unit_{unit}")),
                 completed / total if total else None,
             )
         )
     elif kind == "deck_builder" and phase == "deck_evolution":
         rows.append(
             (
-                "Nested controller learning",
-                "Running · exact count unavailable",
+                words("progress_nested_learning"),
+                words("progress_count_unavailable"),
                 None,
             )
         )

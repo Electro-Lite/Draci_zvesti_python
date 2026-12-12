@@ -31,6 +31,7 @@ from py_game.training_lifecycle import (
     PARTIAL_RESULT_STATUSES,
     ResultArtifactStatus,
 )
+from py_game.language import EnglishLanguage
 from py_game.runtime_paths import data_path
 from utils.database_utils import DBUtil
 from neat_ai.config_profiles import materialize_configs, validate_overrides
@@ -1168,74 +1169,85 @@ class TrainingService:
         return None
 
     @staticmethod
-    def _mission_name(kind: str) -> str:
-        return {
-            TrainingKind.DECK_BUILDER.value: "Deck evolution v1",
-            TrainingKind.DECK_POOL_V2.value: "Deck evolution v2",
-            TrainingKind.PLAYER_DECK.value: "Evolve deck v1",
-            TrainingKind.COUNTER_V2.value: "Evolve counter v2",
-            TrainingKind.MATCHUP_EVALUATION.value: "Matchup evaluation",
-        }.get(str(kind or ""), "AI training")
+    def _mission_name(kind: str, words) -> str:
+        return words({
+            TrainingKind.DECK_BUILDER.value: "mission_deck_v1",
+            TrainingKind.DECK_POOL_V2.value: "mission_deck_v2",
+            TrainingKind.PLAYER_DECK.value: "mission_counter_v1",
+            TrainingKind.COUNTER_V2.value: "mission_counter_v2",
+            TrainingKind.MATCHUP_EVALUATION.value: "mission_name_matchup",
+        }.get(str(kind or ""), "main_ai_training"))
 
     @staticmethod
-    def _depth_label(kind: str, settings: dict) -> str:
+    def _depth_label(kind: str, settings: dict, words) -> str:
         outer = _summary_int(settings.get("outer_generations"), 0)
         inner = _summary_int(settings.get("evaluator_generations"), 0)
         if kind in {
             TrainingKind.DECK_BUILDER.value,
             TrainingKind.DECK_POOL_V2.value,
         }:
-            return f"{outer} outer × {inner} controller generations"
+            return words("detail_depth_evolution", outer=outer, inner=inner)
         if kind in {
             TrainingKind.PLAYER_DECK.value,
             TrainingKind.COUNTER_V2.value,
         }:
-            return f"{outer} counter × {inner} persistent controller generations"
+            return words("detail_depth_counter", outer=outer, inner=inner)
         if kind == TrainingKind.MATCHUP_EVALUATION.value:
-            return f"{inner} controller generations"
-        return f"{outer or inner or 0} generations"
+            return words("detail_depth_matchup", inner=inner)
+        return words("detail_depth_other", count=outer or inner or 0)
 
     def run_detail_lines(
         self,
         item: TrainingJob | TrainingRunSummary,
+        language=None,
     ) -> tuple[str, ...]:
         """Return compact, authoritative identifiers and configuration details."""
+        words = (language or EnglishLanguage()).text
+        status_key = f"training_status_{item.status}"
+        status = words(status_key) if status_key in {
+            "training_status_failed", "training_status_paused", "training_status_completed",
+            "training_status_running", "training_status_cancelled",
+        } else item.status
         if isinstance(item, TrainingJob):
             request = item.request or {}
             kind = str(request.get("kind") or "")
             training_id = self.job_database_run_id(item)
             seeds = request.get("seeds") or ()
-            seed_label = ", ".join(map(str, seeds)) if seeds else "Not applicable"
+            seed_label = ", ".join(map(str, seeds)) if seeds else words("detail_not_applicable")
             progress = self.job_telemetry(item)
             deck_context = (
-                f"Decks: {request.get('deck_id') or '—'} vs "
-                f"{request.get('opponent_deck_id') or '—'}"
+                words("detail_decks", first=request.get("deck_id") or "—", second=request.get("opponent_deck_id") or "—")
                 if kind == TrainingKind.MATCHUP_EVALUATION.value
-                else f"Selected deck: {request.get('deck_id') or 'Not applicable'}"
+                else words("detail_selected_deck", value=request.get("deck_id") or words("detail_not_applicable"))
                 if kind in {
                     TrainingKind.PLAYER_DECK.value,
                     TrainingKind.COUNTER_V2.value,
                 }
-                else f"Rival decks per generation: {request.get('matches_per_genome', '—')}"
+                else words("detail_rivals", value=request.get("matches_per_genome", "—"))
             )
             checkpoint = (
-                f"Checkpoint: generation {item.paused_generation}, seed {item.paused_seed}"
+                words("detail_checkpoint", generation=item.paused_generation, seed=item.paused_seed)
                 if item.paused_generation
-                else "Checkpoint: none yet"
+                else words("detail_checkpoint_none")
             )
             return (
-                f"Run ID: {item.job_id}",
-                f"Training ID: {training_id if training_id is not None else 'Not assigned yet'}",
-                f"Label: {request.get('run_label') or item.job_id}",
-                f"Mission: {self._mission_name(kind)}",
-                f"Status: {item.status} · started {item.created_at}",
-                f"Depth: {self._depth_label(kind, request)}",
-                f"Progress: generation {progress.generation}/{progress.total_generations or '—'}",
-                f"Seeds: {seed_label}",
-                f"Workers: {request.get('workers', 0) or 'Not reported'} · evaluation games: {request.get('evaluation_games', '—')}",
+                words("detail_run_id", value=item.job_id),
+                words("detail_training_id", value=training_id if training_id is not None else words("detail_not_assigned")),
+                words("detail_label", value=request.get("run_label") or item.job_id),
+                words("detail_mission", value=self._mission_name(kind, words)),
+                words("detail_status", status=status, started=item.created_at),
+                words("detail_depth", value=self._depth_label(kind, request, words)),
+                words("detail_progress", generation=progress.generation, total=progress.total_generations or "—"),
+                words("detail_seeds", value=seed_label),
+                words("detail_workers", workers=request.get("workers", 0) or words("training_not_reported"), games=request.get("evaluation_games", "—")),
                 deck_context,
                 checkpoint,
-                f"Process: {item.pid or 'not running'} · return code: {item.return_code if item.return_code is not None else '—'} · files: {Path(item.log_path).parent}",
+                words(
+                    "detail_process",
+                    pid=item.pid or words("detail_not_running"),
+                    code=item.return_code if item.return_code is not None else "—",
+                    path=Path(item.log_path).parent,
+                ),
             )
 
         training_id = self._database_training_id(item)
@@ -1274,21 +1286,23 @@ class TrainingService:
         seeds = settings.get("seeds")
         if seeds is None and settings.get("seed") is not None:
             seeds = (settings["seed"],)
-        seed_label = ", ".join(map(str, seeds or ())) or "Not recorded"
+        not_recorded = words("evolution_not_recorded")
+        seed_label = ", ".join(map(str, seeds or ())) or not_recorded
         return (
-            f"Run ID: {item.run_id}",
-            f"Training ID: {training_id if training_id is not None else 'Unknown'}",
-            f"Label: {item.title}",
-            f"Mission: {self._mission_name(kind)}",
-            f"Status: {item.status} · started {item.started}",
-            f"Depth: {self._depth_label(kind, settings)}",
-            f"Progress: generation {item.generation}/{item.total_generations or '—'}",
-            f"Seeds: {seed_label} · workers: {item.workers or 'Not recorded'}",
-            f"Stored genomes: {item.genome_count:,}",
-            f"Best fitness: {item.best_score:.2f}" if item.best_score is not None else "Best fitness: not recorded",
-            f"Best deck ID: {item.best_deck_id or 'Not recorded'}",
-            f"Finished: {end_date or 'No'} · description: {description or 'Not recorded'}",
+            words("detail_run_id", value=item.run_id),
+            words("detail_training_id", value=training_id if training_id is not None else words("detail_unknown")),
+            words("detail_label", value=item.title),
+            words("detail_mission", value=self._mission_name(kind, words)),
+            words("detail_status", status=status, started=item.started),
+            words("detail_depth", value=self._depth_label(kind, settings, words)),
+            words("detail_progress", generation=item.generation, total=item.total_generations or "—"),
+            words("detail_seeds_workers", seeds=seed_label, workers=item.workers or not_recorded),
+            words("detail_genomes", count=f"{item.genome_count:,}"),
+            words("detail_best_fitness", value=f"{item.best_score:.2f}") if item.best_score is not None else words("detail_best_fitness_none"),
+            words("detail_best_deck", value=item.best_deck_id or not_recorded),
+            words("detail_finished", end=end_date or words("detail_no"), description=description or not_recorded),
         )
+
 
     @staticmethod
     def database_telemetry(run: TrainingRunSummary) -> TrainingTelemetry:

@@ -147,7 +147,7 @@ class CounterScreen:
                 selected.deck.deck_id,
                 selected.deck.name,
                 card_ids,
-                f"Counter run · {selected.deck.name}",
+                self.tr("counter_run_source", name=selected.deck.name),
             )
         )
 
@@ -165,11 +165,11 @@ class CounterScreen:
         }.get(color, palette.muted)
 
     def _draw_mission_footer(self, footer, *, focused=True, allow_adopt=False):
-        labels = [("back", "Back to runs"), ("help", self.tr("help_button"))]
+        labels = [("back", self.tr("training_back_runs")), ("help", self.tr("help_button"))]
         if self._can_stop_dashboard_job():
-            labels.append(("stop", "Stop training"))
+            labels.append(("stop", self.tr("training_stop")))
         if allow_adopt and self._dashboard_results_are_completed():
-            labels.append(("adopt", "Adopt selected deck"))
+            labels.append(("adopt", self.tr("training_adopt_selected")))
         gap = self.game.layout.gap
         label_font = pg.font.Font(self.game.font_name, self.game.layout.font_normal)
         widest_label = max(label_font.size(label)[0] for _key, label in labels)
@@ -218,12 +218,12 @@ class CounterScreen:
         palette = self.game.palette
         stack.line(title, max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(deck.name, metrics.font_normal, accent)
-        stack.line(f"{deck.total_cards} cards · {deck.distinct_cards} distinct", metrics.font_caption, palette.muted)
+        stack.line(self.tr("counter_cards_distinct", total=deck.total_cards, distinct=deck.distinct_cards), metrics.font_caption, palette.muted)
         stack.line(provenance, metrics.font_caption, palette.muted)
         stack.space(metrics.gap * 2)
         if not deck.cards:
             stack.wrapped(
-                "Saved composition is unavailable. No current database deck has been substituted.",
+                self.tr("counter_composition_missing"),
                 metrics.font_small,
                 palette.danger,
             )
@@ -238,7 +238,7 @@ class CounterScreen:
             stack.space()
             stack.rule(palette.border)
             stack.space()
-            stack.line("COMPOSITION COMPARISON", metrics.font_caption, palette.accent)
+            stack.line(self.tr("counter_composition_comparison"), metrics.font_caption, palette.accent)
             for line in comparison:
                 stack.line(line, metrics.font_caption, palette.muted)
 
@@ -290,9 +290,9 @@ class CounterScreen:
         external = [segment for segment in segments if not segment.inline_label]
         if external:
             labels = {
-                "counter": "Counter",
-                "draw": "Draw",
-                "subject": "Selected deck",
+                "counter": self.tr("counter_label_counter"),
+                "draw": self.tr("result_draw"),
+                "subject": self.tr("counter_label_subject"),
             }
             stack.space(metrics.gap // 2)
             stack.cells(
@@ -326,31 +326,31 @@ class CounterScreen:
     def _counter_result_content(self, stack, detail, selected, run_identity):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line("HEAD-TO-HEAD RESULT", max(15, metrics.font_normal - 3), palette.text, heading=True)
-        stack.line(f"Run · {run_identity}", metrics.font_caption, palette.muted)
+        stack.line(self.tr("counter_head_to_head"), max(15, metrics.font_normal - 3), palette.text, heading=True)
+        stack.line(self.tr("counter_run", identity=run_identity), metrics.font_caption, palette.muted)
         stack.space()
         if selected is None:
-            stack.line("No counter decks evaluated yet", metrics.font_normal, palette.accent)
+            stack.line(self.tr("counter_none_evaluated"), metrics.font_normal, palette.accent)
             stack.wrapped(
-                "The first genuine candidate set appears after a counter generation completes.",
+                self.tr("counter_first_set"),
                 metrics.font_small,
                 palette.muted,
             )
         elif not selected.valid:
             stack.line(selected.deck.name, metrics.font_normal, palette.text)
-            stack.wrapped(f"Result unavailable: {selected.issue}", metrics.font_small, palette.danger)
+            stack.wrapped(self.tr("counter_result_unavailable_issue", issue=self.translate(selected.issue)), metrics.font_small, palette.danger)
         else:
             rate = selected.counter_win_rate
-            stack.line(f"Counter win rate {rate * 100:.1f}% · vs {detail.subject.name}", metrics.font_normal, palette.accent)
+            stack.line(self.tr("counter_win_rate", rate=f"{rate * 100:.1f}", deck=detail.subject.name), metrics.font_normal, palette.accent)
             stack.line(
-                f"{selected.deck.name} · {selected.games:,} seat-balanced games",
+                self.tr("counter_games_line", deck=selected.deck.name, games=f"{selected.games:,}"),
                 metrics.font_caption,
                 palette.muted,
             )
             if selected.exploratory:
                 stack.line(self.tr("results_small_sample"), metrics.font_caption, palette.danger)
             stack.line(
-                f"Counter {selected.counter_wins}  ·  Draws {selected.draws}  ·  {detail.subject.name} {selected.subject_wins}",
+                self.tr("counter_tally", counter=selected.counter_wins, draws=selected.draws, subject=detail.subject.name, subject_wins=selected.subject_wins),
                 metrics.font_caption,
                 palette.text,
             )
@@ -360,38 +360,38 @@ class CounterScreen:
         stack.rule(palette.border)
         stack.space()
         workload = detail.workload
-        stack.line("RUN DEPTH", metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("training_run_depth"), metrics.font_normal, palette.text, heading=True)
         stack.space()
         if workload is None:
             return
         controller_games = workload.controller_population_size ** 2
         facts = (
             (
-                "Counter generations",
+                self.tr("training_counter_generations"),
                 f"{workload.completed_counter_generations} / {workload.requested_counter_generations}",
             ),
             (
-                "Controller generations",
+                self.tr("training_controller_generations"),
                 f"~{workload.completed_controller_generations_estimate} / {workload.requested_controller_generations}",
             ),
             (
-                "Controller populations",
-                f"2 × {workload.controller_population_size} · ~{controller_games} learning games/gen",
+                self.tr("training_controller_populations"),
+                self.tr("counter_value_populations", size=workload.controller_population_size, games=controller_games),
             ),
             (
-                "Final legal candidates",
-                f"{workload.final_candidate_count} actual · {workload.builder_population_size} configured pop",
+                self.tr("counter_fact_candidates"),
+                self.tr("counter_value_candidates", actual=workload.final_candidate_count, configured=workload.builder_population_size),
             ),
             (
-                "Validation work",
-                f"{workload.recorded_validation_games:,} recorded / {workload.planned_validation_games:,} planned",
+                self.tr("counter_fact_validation"),
+                self.tr("counter_value_validation", recorded=f"{workload.recorded_validation_games:,}", planned=f"{workload.planned_validation_games:,}"),
             ),
             (
-                "Controller learning",
+                self.tr("training_controller_learning"),
                 f"~{workload.completed_learning_games_estimate:,} / ~{workload.planned_learning_games:,}",
             ),
             (
-                "Overall simulations",
+                self.tr("counter_fact_simulations"),
                 f"~{workload.completed_total_estimate:,} / ~{workload.planned_total_games:,}",
             ),
         )
@@ -410,7 +410,7 @@ class CounterScreen:
         if pooled_total:
             stack.space(metrics.gap // 2)
             stack.line(
-                f"Pooled final population: counters {detail.pooled_counter_wins}, draws {detail.pooled_draws}, subject {detail.pooled_subject_wins}",
+                self.tr("counter_pooled", counter=detail.pooled_counter_wins, draws=detail.pooled_draws, subject=detail.pooled_subject_wins),
                 metrics.font_caption,
                 palette.muted,
             )
@@ -426,7 +426,7 @@ class CounterScreen:
         width = panel.width - metrics.margin * 2
         y = panel.y + metrics.margin
         self.game.draw_text_left(
-            "FINAL-GENERATION COUNTER CANDIDATES",
+            self.tr("counter_candidates_title"),
             max(15, metrics.font_normal - 3),
             x,
             y,
@@ -446,7 +446,7 @@ class CounterScreen:
         self.counter_candidate_keys = tuple(item.key for item in detail.candidates)
         if not detail.candidates:
             self.game.draw_text(
-                "No legal candidates recorded yet",
+                self.tr("counter_no_candidates"),
                 metrics.font_small,
                 list_view.center[0],
                 list_view.center[1],
@@ -498,9 +498,9 @@ class CounterScreen:
                 rect.width * 55 // 100,
             )
             rate = (
-                f"{candidate.counter_win_rate * 100:.1f}% · {candidate.games:,} games"
+                self.tr("counter_candidate_rate", rate=f"{candidate.counter_win_rate * 100:.1f}", games=f"{candidate.games:,}")
                 if candidate.counter_win_rate is not None
-                else "Result unavailable"
+                else self.tr("counter_result_unavailable")
             )
             self.game.draw_text_left(
                 rate,
@@ -527,23 +527,14 @@ class CounterScreen:
     def _draw_counter_dashboard(self, telemetry, detail):
         self.draw_background()
         item = self.dashboard_item
-        status = str(getattr(item, "status", telemetry.status) or "pending").upper()
-        progress = (
-            f" · GEN {telemetry.generation}/{telemetry.total_generations}"
-            if telemetry.total_generations > 0 and status == "RUNNING"
-            else ""
-        )
-        self.draw_title(
-            self.tr("counter_results_title"),
-            f"{status.capitalize()}{progress}",
-        )
+        self.draw_title(self.tr("counter_results_title"), self._run_status_line(item, telemetry))
         if isinstance(item, TrainingRunSummary):
             run_identity = f"{item.run_id} · {item.title}"
         else:
             request = getattr(item, "request", None) or {}
             run_identity = str(
                 request.get("run_label")
-                or getattr(item, "job_id", "Training run")
+                or getattr(item, "job_id", self.tr("training_run_default"))
             )
         selected = self._counter_selected(detail)
         if detail is not None:
@@ -554,29 +545,29 @@ class CounterScreen:
             )
             comparison = (
                 (
-                    f"Shares {selected.shared_cards} card copies",
-                    f"{absent} selected-deck copies absent",
+                    self.tr("counter_shares", count=selected.shared_cards),
+                    self.tr("counter_absent", count=absent),
                 )
                 if selected is not None
-                else ("No evaluated counter is available for comparison",)
+                else (self.tr("counter_no_comparison"),)
             )
             counter_deck = (
                 selected.deck
                 if selected is not None
-                else CounterDeckSnapshot("", "No counter selected", ())
+                else CounterDeckSnapshot("", self.tr("counter_none_selected"), ())
             )
             subject_panel = dict(
-                title="YOUR SELECTED DECK",
+                title=self.tr("counter_your_deck"),
                 deck=detail.subject,
                 accent=self.game.palette.info,
-                provenance="saved training snapshot",
+                provenance=self.tr("counter_saved_snapshot"),
                 comparison=comparison,
             )
             counter_panel = dict(
-                title="SELECTED COUNTER",
+                title=self.tr("counter_selected_counter"),
                 deck=counter_deck,
                 accent=self.game.palette.accent,
-                provenance="generated snapshot",
+                provenance=self.tr("counter_generated_snapshot"),
             )
             contents = {
                 "subject": lambda width: self._measured_height(self._counter_deck_content, width, **subject_panel),
@@ -599,7 +590,7 @@ class CounterScreen:
             )
         )
         if detail is None:
-            self._draw_empty_insights(layout.viewport, "Loading counter evidence…")
+            self._draw_empty_insights(layout.viewport, self.tr("counter_loading"))
         else:
             self._draw_counter_deck_panel(layout.subject, **subject_panel)
             self._draw_counter_result_panel(layout.result, detail, selected, run_identity)

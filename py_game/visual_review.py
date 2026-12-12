@@ -124,7 +124,7 @@ def _draw_lan(menu, game, output, size, name):
         enabled=menu._enabled(),
     )
     menu.draw_background()
-    menu.draw_title("LAN Match", menu._subtitle())
+    menu.draw_title(menu.tr("lan_title"), menu._subtitle())
     menu.draw_buttons()
     menu.draw_message(menu.message, menu.message_color)
     _save(game, output, name, size)
@@ -149,7 +149,7 @@ def _lan_connecting(game, output, size):
     menu.mode = "connecting"
     menu.selected = 1
     menu.join_host = "game-room.local"
-    menu.message = "Connecting to game-room.local:47777…"
+    menu.message = menu.tr("lan_connecting_to", address="game-room.local:47777")
     _draw_lan(menu, game, output, size, "lan-connecting")
 
 
@@ -182,7 +182,7 @@ def _lan_error(game, output, size):
     menu = LanMenu(game)
     menu.mode = "join_setup"
     menu.selected = 2
-    menu.message = "Connection timed out; verify the address, port, and firewall"
+    menu.message = menu.translate("Connection timed out; verify the address, port, and firewall")
     menu.message_color = game.palette.danger
     _draw_lan(menu, game, output, size, "lan-connection-error")
 
@@ -191,7 +191,7 @@ def _lan_disconnected(game, output, size):
     menu = LanMenu(game)
     menu.mode = "join_setup"
     menu.selected = 2
-    menu.message = "The host closed the LAN session; reconnect from this screen"
+    menu.message = menu.tr("lan_host_closed")
     menu.message_color = game.palette.danger
     _draw_lan(menu, game, output, size, "lan-disconnected")
 
@@ -375,8 +375,8 @@ def _training_run_details(game, output, size):
         paused_seed=104729,
     )
     menu.draw_lines_panel(
-        "Run details · evolution_balanced_281026-12",
-        menu.service.run_detail_lines(job),
+        menu.tr("training_run_details", title="evolution_balanced_281026-12"),
+        menu.service.run_detail_lines(job, game.language),
     )
     _save(game, output, "training-run-details", size)
 
@@ -969,13 +969,14 @@ def _training_quit_warning(game, output, size):
     menu = MainMenu(game)
     menu.refresh_layout()
     menu.draw_confirmation(
-        "Training is still running",
+        menu.tr("quit_training_title"),
         (
             "20260831-dragon-tactician",
-            "Quitting will stop the UI-owned training process.",
-            "Saved generations and artifacts will remain available.",
+            menu.tr("quit_training_stops"),
+            menu.tr("quit_training_kept"),
         ),
-        "Stop and quit",
+        menu.tr("quit_training_confirm"),
+        destructive=True,
     )
     _save(game, output, "training-quit-warning", size)
 
@@ -1203,12 +1204,13 @@ def _dialogs(game, output, size):
     # //placeholder: deterministic review-only run details for dense dialog coverage.
     menu = MainMenu(game)
     menu.refresh_layout()
-    menu.draw_text_prompt("Host IP address or name", "192.168.1.25")
+    menu.draw_text_prompt(menu.tr("lan_host_prompt"), "192.168.1.25")
     _save(game, output, "dialog-text-input", size)
     menu.draw_confirmation(
-        "Leave the active LAN match?",
+        menu.tr("leave_network_match_title", label=menu.tr("play_lan")),
         ("Your current match will end for both players.",),
-        "Leave",
+        menu.tr("leave"),
+        destructive=True,
     )
     _save(game, output, "dialog-confirmation", size)
     menu.draw_lines_panel(

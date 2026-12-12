@@ -58,98 +58,6 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         (400009,),
         (400009, 450001, 500009, 550007),
     ]
-    ABOUT_PAGES = (
-        (
-            "Evolve counter v1",
-            "The original NEAT deck builder searches for counters",
-            (
-                ("Training type", "Choose Evolve deck v1 for the historical NEAT builder or Evolve counter v2 for direct composition evolution."),
-                ("Outer optimizer", "A NEAT deck-builder network constructs every counter candidate card by card."),
-                ("Run label", "Defaults to mission_preset_YYMMDD-HH_deck_run-ID and remains editable."),
-                ("Deck", "Your selected deck stays fixed while a population evolves decks designed to counter it."),
-                ("Counter generations", "How many generations of counter-deck candidates survive, mutate, and improve."),
-                ("Controller generations", "Both sides keep the same evolving controller populations across every counter generation; progress is not reset between opponents."),
-                ("Games per counter", "Use at least 1,000 seat-balanced games for a comparison run. Smaller diagnostics remain exploratory."),
-                ("Card pool", "Maximum card level excludes every stronger card; banned cards are removed from all generated counter decks."),
-                ("Results", "Overall deck win rate aggregates the final counter population; Top counter is the opponent deck with the highest win rate against your deck."),
-            ),
-        ),
-        (
-            "Evolve counter v2",
-            "Evolve legal counter-deck compositions directly",
-            (
-                ("Outer optimizer", "Direct card mutation, crossover, elitism, tournament selection, and random injection replace the NEAT deck builder."),
-                ("Deck", "Your selected deck remains fixed; only the opposing deck population evolves."),
-                ("Persistent players", "The same subject and counter controller populations continue learning across every counter generation."),
-                ("Composition safety", "Every candidate is a unique legal 10-12 card multiset that respects normal and legendary copy limits."),
-                ("Card pool", "Maximum card level and the paginated banned-card selector constrain initialization, crossover, and mutation."),
-                ("Games per counter", "Use at least 1,000 seat-balanced games for comparison; smaller samples remain exploratory."),
-                ("Advanced configuration", "V2 uses NEAT only for controller/evaluator learning, so no deck-builder NEAT tab is shown."),
-            ),
-        ),
-        (
-            "Matchup evaluation",
-            "Coevolve players for two fixed decks",
-            (
-                ("Deck A and Deck B", "The two fixed decks whose controllers learn directly against each other."),
-                ("Controller generations", "Both player populations evolve together; checkpoint results show how the matchup changes as play improves."),
-                ("Games per checkpoint", "Use at least 1,000 seat-balanced holdout games for comparison; smaller checkpoints remain exploratory."),
-                ("What it answers", "Use this when you want a direct deck-vs-deck win-rate curve rather than new deck construction."),
-                ("Workers", "Parallel match processes; 4 is gentle, 8 balanced, and 12 suits a capable machine."),
-            ),
-        ),
-        (
-            "Deck evolution v1",
-            "The original NEAT network learns how to construct candidate decks",
-            (
-                ("Outer optimizer", "A NEAT deck-builder network chooses cards sequentially. Its network genome is selected through the fitness of the deck it constructs."),
-                ("Best use", "Keep v1 for historical comparison and experiments about reusable deck-building policies."),
-                ("Tradeoff", "Network mutations affect deck construction indirectly and equivalent compositions may be represented by different builder genomes."),
-                ("Advanced groups", "V1 exposes separate Deck builder and Controller / evaluator NEAT configurations."),
-                ("Card pool", "Maximum card level and banned cards constrain every deck emitted by the NEAT builder."),
-            ),
-        ),
-        (
-            "Deck evolution v2",
-            "Evolve a broad population of deck compositions without one fixed target",
-            (
-                ("Seeds", "One seed iterates quickly; four seeds give stronger, more reproducible evidence."),
-                ("Outer generations", "Direct composition-evolution cycles; use 1 while tuning and 10 for an initial study."),
-                ("Inner generations", "Controller training per candidate deck; 50 is the recommended balance."),
-                ("Rival decks per generation", "How many distinct evolved decks each composition faces. More rivals reduce schedule luck but cost more; the value must be even so seats stay balanced."),
-                ("Evaluator workers", "Parallel inner matches; choose 8 normally or 12 with ample CPU and RAM."),
-                ("Validation seed pairs", "Unseen seat-balanced checks against overfitting; keep 20 for reported results."),
-                ("Evolution v2", "Decks are now evolved directly with legal card mutation, crossover, elitism, and strict composition uniqueness. NEAT is used only to train players."),
-                ("Card pool", "Maximum card level and banned cards constrain the initial population and every later mutation or crossover."),
-                ("Pause and resume", "After the first outer generation, pause rolls back unfinished work to the latest checkpoint. Resume works after closing the game or restarting the OS."),
-            ),
-        ),
-        (
-            "Recommended missions",
-            "Choose the cost and confidence level you actually need",
-            (
-                ("Quick smoke test", "10 player generations, 4 workers, 100 evaluation games; exploratory pipeline check."),
-                ("Balanced counter lab", "5 counter generations, 40 persistent controller generations, and 1,000 games per candidate."),
-                ("Balanced matchup", "40 generations, 8 workers, and 1,000 seat-balanced games per checkpoint."),
-                ("Deck-builder rehearsal", "1 outer generation, 50 inner, 12 matches, one seed; catch setup issues."),
-                ("Final deck study", "10 outer, 65 inner, 12 matches, four seeds, 20 holdouts; expect a long run."),
-                ("Arena sections", "Overview shows live operation; Learning, Evaluation, and Conclusions explain results."),
-            ),
-        ),
-        (
-            "NEAT config",
-            "Tune evolution only when the mission-level controls are not enough",
-            (
-                ("Configuration groups", "Deck evolution v1 exposes deck-builder and controller/evaluator networks. Evolve counter v2, Deck evolution v2, and matchup evaluation use NEAT only for controller/evaluator training."),
-                ("Pagination", "Each page contains eight parameters. Switch network groups with the tabs and pages with Left/Right or the page buttons."),
-                ("Named configurations", "Save a complete mission-specific setup under a name and load it into future runs. Applying a named setup does not alter the project defaults."),
-                ("Private job copies", "Every run receives its own validated config files in the run artifact directory, so later edits cannot change an active or historical run."),
-                ("Locked dimensions", "Input and output counts are visible but locked because the game-state encoder and legal-action decoder require exact dimensions."),
-                ("Safe experimentation", "Change one family of parameters at a time, save a baseline, and compare multiple seeded runs before drawing conclusions."),
-            ),
-        ),
-    )
-
     def __init__(self, game: "Game"):
         super().__init__(game)
         self.previous_menu = None
@@ -168,7 +76,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
                 key=lambda card: (card.name.casefold(), str(card.id)),
             )
         )
-        self.cockpit = TrainingCockpitState(self.deck_ids, self.training_cards)
+        self.cockpit = TrainingCockpitState(self.deck_ids, self.training_cards, self.game.language)
         self.setup_focus_key = "mission_counter"
         self.setup_scroll = 0
         self.setup_layout = None
@@ -290,6 +198,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
     def _preset_display_label(self, label):
         return {
             "Quick exploratory": self.tr("training_quick"),
+            "Quick check": self.tr("training_quick_check"),
             "Balanced": self.tr("training_balanced"),
             "Deep study": self.tr("training_deep"),
             "Custom": self.tr("training_custom"),
@@ -303,10 +212,11 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             "running": self.tr("training_status_running"),
             "cancelled": self.tr("training_status_cancelled"),
             "canceled": self.tr("training_status_cancelled"),
+            "pending": self.tr("training_available"),
         }.get(str(status).lower(), str(status))
 
     def _localized_telemetry_text(self, value):
-        text = str(value)
+        text = self.translate(str(value))
         if getattr(self.game.language, "code", "en") != "cs":
             return text
         replacements = (
@@ -386,7 +296,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
                         }:
                             self._start_insight_refresh(replacement)
             else:
-                self.message = f"Could not refresh runs: {result[1]}"
+                self.message = self.tr("training_refresh_failed", error=self.translate(str(result[1])))
                 self.message_color = self.game.palette.danger
 
         now = pg.time.get_ticks()
@@ -424,12 +334,12 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
 
     def _launch(self):
         if self._launch_thread is not None and self._launch_thread.is_alive():
-            self.message = "Training launch is already in progress"
+            self.message = self.tr("training_launch_in_progress")
             self.message_color = self.game.palette.accent
             return
         validation = self.cockpit.validate()
         if validation.request is None:
-            self.message = next(iter(validation.errors.values()), "Fix the highlighted settings")
+            self.message = next(iter(validation.errors.values()), self.tr("training_fix_highlighted"))
             self.message_color = self.game.palette.danger
             return
         try:
@@ -441,7 +351,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             )
             self.setup_review_request.validate()
         except ValueError as error:
-            self.message = str(error)
+            self.message = self.translate(str(error))
             self.message_color = self.game.palette.danger
             return
         self.setup_review_open = True
@@ -449,17 +359,17 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
 
     def _start_training(self, request):
         if self._launch_thread is not None and self._launch_thread.is_alive():
-            self.message = "Training launch is already in progress"
+            self.message = self.tr("training_launch_in_progress")
             self.message_color = self.game.palette.accent
             return
         try:
             request.validate()
         except ValueError as error:
             self.setup_review_open = False
-            self.message = str(error)
+            self.message = self.translate(str(error))
             self.message_color = self.game.palette.danger
             return
-        self.message = "Starting training…"
+        self.message = self.tr("training_starting")
         self.message_color = self.game.palette.muted
         self.setup_starting = True
 
@@ -484,12 +394,12 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         self.setup_starting = False
         if status == "error":
             self.setup_review_open = False
-            self.message = value
+            self.message = self.translate(str(value))
             self.message_color = self.game.palette.danger
             return
         self.setup_review_open = False
         self.setup_review_request = None
-        self.message = f"Started {value.job_id}"
+        self.message = self.tr("training_started", job=value.job_id)
         self.message_color = self.game.palette.success
         self._activate_run(value, watched_live=True)
         self._refresh_runs(force=True)
@@ -507,16 +417,17 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             return
         job = self.dashboard_item
         if not self.confirm_action(
-            "Stop this training run?",
+            self.tr("training_stop_title"),
             (
                 job.job_id,
-                "The UI-owned trainer process will be stopped.",
-                "Completed artifacts and logs will remain on disk.",
+                self.tr("training_stop_detail_process"),
+                self.tr("training_stop_detail_kept"),
             ),
-            confirm_label="Stop training",
+            confirm_label=self.tr("training_stop"),
+            destructive=True,
         ):
             return
-        self.message = "Stopping training safely…"
+        self.message = self.tr("training_stopping_safely")
         self.message_color = self.game.palette.muted
         job.status = "stopping"
         self.dashboard_telemetry = None
@@ -540,11 +451,11 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         except queue.Empty:
             return
         if status == "error":
-            self.message = f"Could not stop training: {value}"
+            self.message = self.tr("training_stop_failed", error=self.translate(str(value)))
             self.message_color = self.game.palette.danger
             return
         if value is None:
-            self.message = "Training had already finished"
+            self.message = self.tr("training_already_finished")
             self.message_color = self.game.palette.muted
             return
         if (
@@ -557,7 +468,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             self.dashboard_artifact_status = None
             self.dashboard_insights = None
             self._start_insight_refresh(value)
-        self.message = "Training stopped; artifacts and logs were kept"
+        self.message = self.tr("training_stopped_kept")
         self.message_color = self.game.palette.accent
         self._refresh_runs(force=True)
 
@@ -571,21 +482,21 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         ]
         status = str(getattr(item, "status", "") or "").lower()
         if status in {"pending", "running", "pausing", "stopping"}:
-            self.message = "Stop this training run before deleting it"
+            self.message = self.tr("training_delete_stop_first")
             self.message_color = self.game.palette.danger
             return
         label = self._run_library_label(item)
         if not self.confirm_action(
-            "Delete this training run?",
+            self.tr("training_delete_title"),
             (
                 label,
-                "Stored training evidence, logs, and UI artifacts will be deleted.",
-                "Decks already adopted into My decks will be preserved.",
+                self.tr("training_delete_detail_data"),
+                self.tr("training_delete_detail_decks"),
             ),
-            confirm_label="Delete run",
+            confirm_label=self.tr("training_delete_confirm"),
         ):
             return
-        self.message = "Deleting training run…"
+        self.message = self.tr("training_deleting")
         self.message_color = self.game.palette.muted
 
         def delete():
@@ -608,14 +519,14 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         except queue.Empty:
             return
         if status == "error":
-            self.message = f"Could not delete training run: {value}"
+            self.message = self.tr("training_delete_failed", error=self.translate(str(value)))
             self.message_color = self.game.palette.danger
             return
         if self.dashboard_item is item:
             self.dashboard_item = None
             self.view = "runs"
         self.run_selected = max(0, self.run_selected - 1)
-        self.message = "Training run deleted"
+        self.message = self.tr("training_deleted")
         self.message_color = self.game.palette.accent
         self.last_refresh = -1000
         self._refresh_runs(force=True)
@@ -629,16 +540,13 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         try:
             if self.service.can_resume(item):
                 self.service.resume_job(item)
-                self.message = (
-                    "Deck Evolution resumed from outer generation "
-                    f"{item.paused_generation}"
-                )
+                self.message = self.tr("training_resumed", generation=item.paused_generation)
                 self.message_color = self.game.palette.accent
                 self.dashboard_telemetry = None
                 self._refresh_runs(force=True)
                 return
         except (OSError, RuntimeError) as error:
-            self.message = f"Could not resume training: {error}"
+            self.message = self.tr("training_resume_failed", error=self.translate(str(error)))
             self.message_color = self.game.palette.danger
             return
         checkpoint = self.service.pause_checkpoint(item)
@@ -646,16 +554,16 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             return
         generation, seed = checkpoint
         if not self.confirm_action(
-            "Pause Deck Evolution?",
+            self.tr("training_pause_title"),
             (
-                f"Resume will start from outer generation {generation} (seed {seed}).",
-                "All unfinished work after that checkpoint will be discarded.",
-                "The checkpoint remains resumable after an OS restart.",
+                self.tr("training_pause_detail_resume", generation=generation, seed=seed),
+                self.tr("training_pause_detail_discard"),
+                self.tr("training_pause_detail_restart"),
             ),
-            confirm_label="Pause at checkpoint",
+            confirm_label=self.tr("training_pause_confirm"),
         ):
             return
-        self.message = "Pausing at the latest outer-generation checkpoint…"
+        self.message = self.tr("training_pausing")
         self.message_color = self.game.palette.muted
 
         def pause():
@@ -677,7 +585,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         except queue.Empty:
             return
         if status == "error":
-            self.message = f"Could not pause training: {value}"
+            self.message = self.tr("training_pause_failed", error=self.translate(str(value)))
             self.message_color = self.game.palette.danger
             return
         if (
@@ -690,10 +598,7 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             self.dashboard_artifact_status = None
             self.dashboard_insights = None
             self._start_insight_refresh(value)
-        self.message = (
-            "Training paused at outer generation "
-            f"{value.paused_generation}; later work was discarded"
-        )
+        self.message = self.tr("training_paused_at", generation=value.paused_generation)
         self.message_color = self.game.palette.accent
         self._refresh_runs(force=True)
 
@@ -864,37 +769,10 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
 
     def _detail_dialog(self, item):
         title = self.tr("training_run_details", title=run_title(item))
-        lines = self.service.run_detail_lines(item)
-        if getattr(self.game.language, "code", "en") == "cs":
-            prefixes = {
-                "Run ID:": "ID běhu:",
-                "Training ID:": "ID trénování:",
-                "Label:": "Název:",
-                "Mission:": "Úloha:",
-                "Status:": "Stav:",
-                "Depth:": "Hloubka:",
-                "Progress:": "Postup:",
-                "Seeds:": "Seedy:",
-                "Workers:": "Pracovní procesy:",
-                "Rival decks per generation:": "Soupeřící balíčky na generaci:",
-                "Checkpoint:": "Kontrolní bod:",
-                "Process:": "Proces:",
-            }
-            localized = []
-            for line in lines:
-                text = str(line)
-                for source, target in prefixes.items():
-                    if text.startswith(source):
-                        text = target + text[len(source):]
-                        break
-                for source in ("failed", "paused", "completed", "running", "cancelled"):
-                    text = text.replace(source, self._status_display_label(source))
-                localized.append(text)
-            lines = localized
-        self.show_lines(title, lines)
+        self.show_lines(title, self.service.run_detail_lines(item, self.game.language))
 
     def _text_dialog(self, title, initial):
         return self.prompt_text(title, initial, max_length=32)
 
     def _confirm_dialog(self, title, lines):
-        return self.confirm_action(title, lines, confirm_label="Launch")
+        return self.confirm_action(title, lines, confirm_label=self.tr("training_launch"))

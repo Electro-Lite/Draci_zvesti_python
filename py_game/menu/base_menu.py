@@ -31,6 +31,10 @@ class Menu():
 
         return EnglishLanguage().text(key, **values)
 
+    def translate(self, message: str) -> str:
+        translator = getattr(getattr(self, "game", None), "translate", None)
+        return translator(message) if callable(translator) else message
+
     def refresh_layout(self):
         self.mid_w = self.game.DISPLAY_W / 2
         self.mid_h = self.game.DISPLAY_H / 2
@@ -194,7 +198,8 @@ class Menu():
             self.game.palette.muted,
         )
 
-    def confirm_action(self, title, lines=(), *, confirm_label="Confirm"):
+    def confirm_action(self, title, lines=(), *, confirm_label=None, destructive=False):
+        confirm_label = confirm_label or self.tr("confirm")
         selected = False
         self.game.reset_keys()
         while self.game.running:
@@ -203,7 +208,7 @@ class Menu():
                 return False
             if self.game.LEFT_KEY or self.game.RIGHT_KEY:
                 selected = not selected
-            buttons = self._confirmation_buttons(confirm_label, selected)
+            buttons = self._confirmation_buttons(confirm_label, selected, destructive)
             for button in buttons:
                 button.hovered = button.rect.contains(self.game.mouse_position)
             if self.game.mouse_clicked:
@@ -213,11 +218,11 @@ class Menu():
                     return True
             if self.game.START_KEY:
                 return selected
-            self.draw_confirmation(title, lines, confirm_label, selected, buttons)
+            self.draw_confirmation(title, lines, confirm_label, selected, buttons, destructive)
             self.blit_screen()
         return False
 
-    def _confirmation_buttons(self, confirm_label: str, selected: bool) -> list[Button]:
+    def _confirmation_buttons(self, confirm_label: str, selected: bool, destructive: bool = False) -> list[Button]:
         panel = self.game.layout.centered_panel(0.72, 0.60)
         button_width = (
             panel.width - self.game.layout.margin * 2 - self.game.layout.gap
@@ -244,15 +249,7 @@ class Menu():
                     self.game.layout.target_height,
                 ),
                 selected=selected,
-                destructive=confirm_label.lower()
-                in {
-                    "delete",
-                    "discard",
-                    "leave",
-                    "reset",
-                    "stop and quit",
-                    "stop training",
-                },
+                destructive=destructive,
             ),
         ]
 
@@ -260,9 +257,10 @@ class Menu():
         self,
         title: str,
         lines=(),
-        confirm_label: str = "Confirm",
+        confirm_label: str | None = None,
         selected: bool = False,
         buttons: list[Button] | None = None,
+        destructive: bool = False,
     ) -> None:
         """Draw a confirmation without consuming events (also used by review tooling)."""
         self.draw_background()
@@ -291,7 +289,7 @@ class Menu():
                 line_top + index * row_height,
                 max_width=panel.width - self.game.layout.margin * 2,
             )
-        buttons = buttons or self._confirmation_buttons(confirm_label, selected)
+        buttons = buttons or self._confirmation_buttons(confirm_label or self.tr("confirm"), selected, destructive)
         font = pg.font.Font(self.game.font_name, self.game.layout.font_normal)
         for button in buttons:
             button.draw(self.game.display, font, self.game.palette)

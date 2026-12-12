@@ -226,7 +226,7 @@ class EvolutionScreen:
                         selected.deck_id,
                         selected.name,
                         selected.card_ids,
-                        f"Evolution run DB {detail.training_id} · {selected.name}",
+                        self.tr("evolution_run_source", id=detail.training_id, name=selected.name),
                         manifest_path,
                     )
                 )
@@ -248,7 +248,7 @@ class EvolutionScreen:
             or str(getattr(self.dashboard_item, "status", "")).lower()
             != "completed"
         ):
-            self.message = "Decks can be adopted only from completed results"
+            self.message = self.tr("evolution_adopt_only_completed")
             self.message_color = self.game.palette.danger
             return
         self.adoption_source = source
@@ -372,37 +372,37 @@ class EvolutionScreen:
         self.adoption_buttons = []
         if self.adoption_receipt is not None:
             receipt = self.adoption_receipt
-            stack.line("DECK ADDED TO MY DECKS", metrics.font_large, palette.text, heading=True)
+            stack.line(self.tr("adopt_receipt_title"), metrics.font_large, palette.text, heading=True)
             stack.line(receipt.name, metrics.font_normal, palette.success)
             stack.space()
             lines = (
-                f"Fresh user deck ID: {receipt.deck_id}",
-                f"Exact composition preserved: {len(receipt.card_ids)} cards",
-                f"Original source remains unchanged: {receipt.source_id}",
-                "Classification verified: My deck · not AI-generated",
+                self.tr("adopt_receipt_id", id=receipt.deck_id),
+                self.tr("adopt_receipt_composition", count=len(receipt.card_ids)),
+                self.tr("adopt_receipt_source", source=receipt.source_id),
+                self.tr("adopt_receipt_classification"),
                 (
-                    "Trained AI adopted for this exact composition"
+                    self.tr("adopt_receipt_ai")
                     if receipt.player_artifact_path
-                    else "No compatible trained AI was available for this source"
+                    else self.tr("adopt_receipt_no_ai")
                 ),
             )
             for line in lines:
                 stack.line(line, metrics.font_small, palette.text)
                 stack.space(metrics.gap // 2)
-            labels = (("back_results", "Back to results"), ("open_editor", "Open in deck editor"))
+            labels = (("back_results", self.tr("adopt_back_results")), ("open_editor", self.tr("adopt_open_editor")))
         else:
             source = self.adoption_source
-            stack.line("SAVE A COPY TO MY DECKS", metrics.font_large, palette.text, heading=True)
-            stack.line("The generated training source stays unchanged.", metrics.font_small, palette.muted)
+            stack.line(self.tr("adopt_save_title"), metrics.font_large, palette.text, heading=True)
+            stack.line(self.tr("adopt_source_unchanged"), metrics.font_small, palette.muted)
             stack.space()
             field = pg.Rect(x, stack.y, width, metrics.target_height)
             pg.draw.rect(self.game.display, palette.panel_alt, field, border_radius=RADIUS_SM)
             pg.draw.rect(self.game.display, palette.accent, field, BORDER, border_radius=RADIUS_SM)
-            self.game.draw_text_left(self.adoption_input.value or "New deck name", metrics.font_normal, field.x + metrics.gap, field.centery, palette.text if self.adoption_input.value else palette.muted, field.width - metrics.gap * 2)
+            self.game.draw_text_left(self.adoption_input.value or self.tr("adopt_new_name"), metrics.font_normal, field.x + metrics.gap, field.centery, palette.text if self.adoption_input.value else palette.muted, field.width - metrics.gap * 2)
             stack.block(field.height)
             stack.space()
-            stack.line(f"Source: {source.source_label}", metrics.font_small, palette.text)
-            stack.line(f"Composition: {len(source.card_ids)} cards · exact IDs and copy counts", metrics.font_small, palette.text)
+            stack.line(self.tr("adopt_source", source=source.source_label), metrics.font_small, palette.text)
+            stack.line(self.tr("adopt_composition", count=len(source.card_ids)), metrics.font_small, palette.text)
             stack.space()
             counts = {}
             for card_id in source.card_ids:
@@ -411,18 +411,18 @@ class EvolutionScreen:
             stack.wrapped(composition, metrics.font_caption, palette.muted, max_lines=4)
             if self.adoption_error:
                 stack.space()
-                stack.wrapped(self.adoption_error, metrics.font_small, palette.danger, max_lines=2)
+                stack.wrapped(self.translate(self.adoption_error), metrics.font_small, palette.danger, max_lines=2)
             labels = [
-                ("cancel", "Cancel"),
+                ("cancel", self.tr("cancel")),
                 (
                     "save",
-                    "Save deck + trained AI"
+                    self.tr("adopt_save_with_ai")
                     if source.player_artifact_manifest
-                    else "Save as my deck",
+                    else self.tr("adopt_save"),
                 ),
             ]
             if self.adoption_conflict_id:
-                labels.append(("open_existing", "Open existing deck"))
+                labels.append(("open_existing", self.tr("adopt_open_existing")))
         gap = metrics.gap
         button_width = (width - gap * (len(labels) - 1)) // len(labels)
         button_y = panel.bottom - metrics.margin - metrics.target_height
@@ -456,7 +456,7 @@ class EvolutionScreen:
             # The run identity sits at the foot of the panel, or just below the buttons if there is no room.
             identity_height = self.game.text_height(metrics.font_caption) * 2
             identity = Stack(self.game, stack.x, max(stack.y, panel.bottom - metrics.margin - identity_height), stack.width)
-            identity.line(f"RUN DB {detail.training_id}", metrics.font_caption, self.game.palette.info)
+            identity.line(self.tr("evolution_run_db", id=detail.training_id), metrics.font_caption, self.game.palette.info)
             identity.line(detail.run_label, metrics.font_caption, self.game.palette.text)
         else:
             panel = self._draw_dashboard_panel(layout.navigation, accent=self.game.palette.border)
@@ -494,25 +494,25 @@ class EvolutionScreen:
         ]
         if self.dashboard_page == 1:
             filter_name = (
-                "All generations"
+                self.tr("evolution_all_generations")
                 if self.evolution_generation_filter is None
-                else f"Generation {self.evolution_generation_filter}"
+                else self.tr("evolution_generation_n", number=self.evolution_generation_filter)
             )
             labels.append(
                 (
                     "filter",
-                    "Filter"
+                    self.tr("training_filter")
                     if self.game.DISPLAY_W < 900
-                    else f"Filter: {filter_name}",
+                    else self.tr("evolution_filter_value", name=filter_name),
                 )
             )
             if self._dashboard_results_are_completed():
                 labels.append(
                     (
                         "adopt",
-                        "Adopt"
+                        self.tr("training_adopt")
                         if self.game.DISPLAY_W < 900
-                        else "Adopt selected deck",
+                        else self.tr("training_adopt_selected"),
                     )
                 )
         gap = self.game.layout.gap
@@ -545,7 +545,7 @@ class EvolutionScreen:
         stack.line(self.tr("evolution_completed_evidence"), metrics.font_normal, self.game.palette.text)
         stack.line(
             self.tr("evolution_outer_generations", done=final.generation, total=detail.requested_outer_generations or final.generation)
-            if final else "No generation rows",
+            if final else self.tr("evolution_no_generation_rows"),
             metrics.font_large,
             self.game.palette.success,
         )
@@ -591,10 +591,10 @@ class EvolutionScreen:
 
     def _pulse_issues_content(self, stack, detail):
         metrics = self.game.layout
-        stack.line("HISTORICAL DATA LIMITATIONS", metrics.font_small, self.game.palette.danger, heading=True)
+        stack.line(self.tr("evolution_limitations"), metrics.font_small, self.game.palette.danger, heading=True)
         stack.space()
         for issue in detail.issues[:3]:
-            stack.wrapped(f"• {issue}", metrics.font_caption, self.game.palette.text, max_lines=2)
+            stack.wrapped(f"• {self.translate(issue)}", metrics.font_caption, self.game.palette.text, max_lines=2)
             stack.space(metrics.gap // 2)
 
     def _overview_heights(self, detail, width):
@@ -629,12 +629,12 @@ class EvolutionScreen:
     def _draw_evolution_fitness_chart(self, panel, detail):
         metrics = self.game.layout
         stack = self._panel_stack(panel)
-        stack.line("SCORE RANGE BY GENERATION", metrics.font_normal, self.game.palette.text, heading=True)
+        stack.line(self.tr("evolution_score_range"), metrics.font_normal, self.game.palette.text, heading=True)
         stack.space()
         chart = pg.Rect(stack.x, stack.y, stack.width, max(1, panel.bottom - metrics.margin - stack.y))
         rows = detail.generations
         if len(rows) < 2:
-            self.game.draw_text("Insufficient generation history", metrics.font_small, chart.centerx, chart.centery, self.game.palette.muted)
+            self.game.draw_text(self.tr("evolution_insufficient_history"), metrics.font_small, chart.centerx, chart.centery, self.game.palette.muted)
             return
         low = min(row.worst for row in rows)
         high = max(row.best for row in rows)
@@ -673,9 +673,9 @@ class EvolutionScreen:
             selected = decks[0]
             self.evolution_selected_deck_id = selected.deck_id
         stack = self._panel_stack(panel)
-        stack.line("GENERATED DECKS", metrics.font_normal, self.game.palette.text, heading=True)
-        filter_name = "all generations" if self.evolution_generation_filter is None else f"generation {self.evolution_generation_filter}"
-        stack.line(f"{len(decks)} stored · {filter_name} · F changes filter", metrics.font_caption, self.game.palette.muted)
+        stack.line(self.tr("evolution_generated_decks"), metrics.font_normal, self.game.palette.text, heading=True)
+        filter_name = self.tr("evolution_filter_all") if self.evolution_generation_filter is None else self.tr("evolution_filter_generation", number=self.evolution_generation_filter)
+        stack.line(self.tr("evolution_decks_stored", count=len(decks), filter=filter_name), metrics.font_caption, self.game.palette.muted)
         stack.space()
         view = RectSpec(stack.x, stack.y, stack.width, max(1, panel.bottom - metrics.margin - stack.y))
         self.evolution_deck_viewport = view
@@ -694,7 +694,7 @@ class EvolutionScreen:
             pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg.Rect(rect.x, rect.y, rect.width, rect.height), border_radius=RADIUS_SM)
             pg.draw.rect(self.game.display, self.game.palette.selected if chosen else self.game.palette.border, pg.Rect(rect.x, rect.y, rect.width, rect.height), BORDER_SELECTED if chosen else BORDER_HAIRLINE, border_radius=RADIUS_SM)
             self.game.draw_text_left(deck.name, metrics.font_caption, rect.x + metrics.gap, rect.center[1], self.game.palette.text, rect.width * 65 // 100)
-            score = "unscored" if deck.relative_fitness is None else f"{deck.relative_fitness:+.1f} relative"
+            score = self.tr("evolution_unscored") if deck.relative_fitness is None else self.tr("evolution_relative", score=f"{deck.relative_fitness:+.1f}")
             self.game.draw_text_left(score, metrics.font_caption, rect.x + rect.width * 66 // 100, rect.center[1], self.game.palette.success if (deck.relative_fitness or 0) >= 0 else self.game.palette.danger, rect.width * 32 // 100)
         self.game.display.set_clip(old_clip)
 
@@ -702,16 +702,16 @@ class EvolutionScreen:
         metrics = self.game.layout
         palette = self.game.palette
         stack = self._panel_stack(panel)
-        stack.line("SELECTED DECK COMPOSITION", metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("evolution_selected_composition"), metrics.font_normal, palette.text, heading=True)
         if selected is None:
             stack.space()
-            stack.line("No generated deck selected", metrics.font_small, palette.muted)
+            stack.line(self.tr("evolution_no_deck_selected"), metrics.font_small, palette.muted)
             return
-        stack.line(f"{selected.name} · generation {selected.generation} · exact stored card IDs", metrics.font_caption, palette.muted)
+        stack.line(self.tr("evolution_selected_detail", name=selected.name, generation=selected.generation), metrics.font_caption, palette.muted)
         stack.space()
         if not selected.cards:
             stack.wrapped(
-                "No recoverable card composition was stored for this historical deck. Adoption is disabled.",
+                self.tr("evolution_no_composition"),
                 metrics.font_small, palette.danger,
             )
             return
@@ -740,18 +740,18 @@ class EvolutionScreen:
     def _evolution_matchups_content(self, stack, detail, selected):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line("LOCAL MATCHUPS", metrics.font_normal, palette.text, heading=True)
-        stack.line(f"Selected: {selected.name if selected else 'none'}", metrics.font_small, palette.muted)
+        stack.line(self.tr("evolution_local_matchups"), metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("evolution_selected", name=selected.name if selected else self.tr("evolution_none")), metrics.font_small, palette.muted)
         stack.space()
         rows = detail.deck_matchups(selected.deck_id if selected else None)
         if not rows:
-            stack.line("No scheduled pairing rows for this deck", metrics.font_small, palette.muted)
+            stack.line(self.tr("evolution_no_pairings"), metrics.font_small, palette.muted)
         for row in rows:
             stack.block(max(38, metrics.target_height - 4), lambda rect, row=row: self._draw_matchup_score_row(rect, row))
             stack.space(metrics.gap // 3)
         stack.space()
         stack.wrapped(
-            "Observed match_dbt scores have no W/D/L denominator. Run a separate 1,000-game Duel evaluation for a stable head-to-head comparison.",
+            self.tr("evolution_matchup_note"),
             metrics.font_small, palette.accent, max_lines=4,
         )
 
@@ -761,7 +761,7 @@ class EvolutionScreen:
         pg.draw.rect(self.game.display, palette.panel_alt, rect, border_radius=RADIUS_SM)
         self.game.draw_text_left(row.opponent_name, metrics.font_small, rect.x + metrics.gap, rect.centery, palette.text, rect.width * 65 // 100)
         color = palette.success if row.relative_score >= 0 else palette.danger
-        self.game.draw_text_left(f"{row.relative_score:+.1f} relative fitness", metrics.font_small, rect.x + rect.width * 66 // 100, rect.centery, color, rect.width * 32 // 100)
+        self.game.draw_text_left(self.tr("evolution_relative_fitness", score=f"{row.relative_score:+.1f}"), metrics.font_small, rect.x + rect.width * 66 // 100, rect.centery, color, rect.width * 32 // 100)
 
     def _draw_evolution_matchups(self, content, detail, selected):
         panel = self._draw_dashboard_panel(content, accent=self.game.palette.accent)
@@ -770,11 +770,11 @@ class EvolutionScreen:
     def _evolution_composition_content(self, stack, detail):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line("CARD ADOPTION · FIRST VS FINAL GENERATION", metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("evolution_card_adoption"), metrics.font_normal, palette.text, heading=True)
         stack.space()
         if not detail.card_signals:
             stack.wrapped(
-                "No recoverable deck compositions are available for first-versus-final card analysis.",
+                self.tr("evolution_no_compositions"),
                 metrics.font_small, palette.danger,
             )
             return
@@ -795,8 +795,8 @@ class EvolutionScreen:
         middle = rect.y + self.game.text_height(metrics.font_caption) / 2
         width = rect.width
         self.game.draw_text_left(signal.name, metrics.font_caption, rect.x, middle, palette.text, width * 28 // 100)
-        self.game.draw_text_left(f"{signal.first_presence}/{signal.first_total} → {signal.final_presence}/{signal.final_total} decks", metrics.font_caption, rect.x + width * 30 // 100, middle, palette.muted, width * 38 // 100)
-        self.game.draw_text_left(f"mean copies when present {signal.first_mean_copies_when_present:.2f} → {signal.final_mean_copies_when_present:.2f}", metrics.font_caption, rect.x + width * 68 // 100, middle, palette.accent, width * 32 // 100)
+        self.game.draw_text_left(self.tr("evolution_signal_decks", first=signal.first_presence, first_total=signal.first_total, final=signal.final_presence, final_total=signal.final_total), metrics.font_caption, rect.x + width * 30 // 100, middle, palette.muted, width * 38 // 100)
+        self.game.draw_text_left(self.tr("evolution_signal_copies", first=f"{signal.first_mean_copies_when_present:.2f}", final=f"{signal.final_mean_copies_when_present:.2f}"), metrics.font_caption, rect.x + width * 68 // 100, middle, palette.accent, width * 32 // 100)
         bar = pg.Rect(rect.x + width * 30 // 100, rect.bottom - self.SIGNAL_BAR_HEIGHT, width * 35 // 100, self.SIGNAL_BAR_HEIGHT)
         self._draw_dashboard_bar(bar, final, palette.success if final >= first else palette.danger)
 
@@ -807,9 +807,9 @@ class EvolutionScreen:
     def _research_groups(self):
         palette = self.game.palette
         return (
-            ("ARENA · AVAILABLE NOW", palette.success, ("Run completion and integrity", "Population score spread", "Stored composition shifts", "Relative local matchup scores", "Source and denominators")),
-            ("NOTEBOOK / PRECOMPUTE", palette.accent, ("Controller learning curves", "Held-out W/D/L aggregation", "Composition-aware archetypes", "Multi-seed replication tests", "Uncertainty and sensitivity")),
-            ("NOT LOGGED FOR THIS RUN", palette.danger, ("Drawn-card win rate", "Played-card win rate", "Ability-use causal effects", "Turn-level timing effects", "Dragon-specific outcome paths")),
+            (self.tr("research_arena_title"), palette.success, tuple(self.tr(f"research_arena_{n}") for n in range(1, 6))),
+            (self.tr("research_notebook_title"), palette.accent, tuple(self.tr(f"research_notebook_{n}") for n in range(1, 6))),
+            (self.tr("research_missing_title"), palette.danger, tuple(self.tr(f"research_missing_{n}") for n in range(1, 6))),
         )
 
     def _research_group_content(self, stack, title, color, rows):

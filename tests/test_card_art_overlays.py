@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 import pygame as pg
 
 from py_game.game import Game
+from py_game.language import EnglishLanguage
 from py_game.match_setup import ControllerKind, ControllerSpec
 from py_game.network.gameplay import serialize_card
 from py_game.theme import BACKGROUND_MANA_BASE_STRENGTH, MANA_COLORS, PALETTE
@@ -124,6 +125,7 @@ class CardArtOverlayTests(unittest.TestCase):
 
     def test_local_two_human_render_requests_current_player_markers(self):
         game = Game.__new__(Game)
+        game.language = EnglishLanguage()
         game.board = SimpleNamespace(player_on_turn=None, positions=[None] * 6)
         game.p1 = object()
         game.p2 = object()

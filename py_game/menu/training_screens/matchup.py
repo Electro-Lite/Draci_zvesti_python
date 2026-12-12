@@ -16,21 +16,21 @@ class MatchupScreen:
     def _draw_matchup_deck(self, stack, deck, side, color):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line(f"DECK {side}", metrics.font_small, color)
-        stack.line(deck.name or deck.deck_id or f"Deck {side}", metrics.font_normal, palette.text)
-        stack.line(f"ID {deck.deck_id or 'unavailable'}", metrics.font_caption, palette.muted)
+        stack.line(self.tr("matchup_deck_heading", side=side), metrics.font_small, color)
+        stack.line(deck.name or deck.deck_id or self.tr("matchup_deck_default", side=side), metrics.font_normal, palette.text)
+        stack.line(f"ID {deck.deck_id or self.tr('matchup_id_unavailable')}", metrics.font_caption, palette.muted)
         stack.space()
         if not deck.composition_available:
-            stack.line("Composition unavailable", metrics.font_small, palette.danger)
+            stack.line(self.tr("matchup_composition_unavailable"), metrics.font_small, palette.danger)
             stack.space()
             return
         if not deck.cards:
-            stack.line("No cards in the current saved deck", metrics.font_small, palette.muted)
+            stack.line(self.tr("matchup_no_cards"), metrics.font_small, palette.muted)
             stack.space()
             return
         for card in deck.cards:
             stack.row(
-                f"{card.copies}×  {card.name}", card.color,
+                f"{card.copies}×  {card.name}", self.translate(card.color),
                 metrics.font_small, metrics.font_caption,
                 palette.text, self._counter_card_color(card.color, palette),
                 split=0.70,
@@ -40,7 +40,7 @@ class MatchupScreen:
     def _matchup_decks_content(self, stack, detail, run_identity):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line("THE TWO FIXED DECKS", max(15, metrics.font_normal - 3), palette.text, heading=True)
+        stack.line(self.tr("matchup_fixed_decks"), max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.line(run_identity, metrics.font_caption, palette.muted)
         stack.space()
         color_a, color_b, _ = self._matchup_side_colors()
@@ -82,15 +82,15 @@ class MatchupScreen:
             border_radius=RADIUS,
         )
         stack = Stack(self.game, rect.x + metrics.gap, rect.y + metrics.gap, rect.width - metrics.gap * 2)
-        stack.line(f"Gen {row.generation} · {row.games} games", metrics.font_small, palette.text)
+        stack.line(self.tr("matchup_gen_games", generation=row.generation, games=row.games), metrics.font_small, palette.text)
         if not row.valid:
-            stack.line(row.issue, self._checkpoint_label_size(), palette.danger)
+            stack.line(self.translate(row.issue), self._checkpoint_label_size(), palette.danger)
             return
         rates = row.rates
         stack.cells(
             (
                 (f"A {row.deck_a_wins} · {rates[0] * 100:.1f}%", color_a),
-                (f"Draw {row.draws} · {rates[1] * 100:.1f}%", draw_color),
+                (self.tr("matchup_cell_draw", count=row.draws, rate=f"{rates[1] * 100:.1f}"), draw_color),
                 (f"B {row.deck_b_wins} · {rates[2] * 100:.1f}%", color_b),
             ),
             self._checkpoint_label_size(),
@@ -111,13 +111,13 @@ class MatchupScreen:
     def _matchup_checkpoints_content(self, stack, detail):
         metrics = self.game.layout
         palette = self.game.palette
-        stack.line("SEAT-BALANCED CHECKPOINT OUTCOMES", max(15, metrics.font_normal - 3), palette.text, heading=True)
+        stack.line(self.tr("matchup_checkpoints_title"), max(15, metrics.font_normal - 3), palette.text, heading=True)
         stack.space(metrics.gap * 2)
         if not detail.summary_available:
-            stack.line("Evaluation pending · no checkpoint summary yet", metrics.font_small, palette.accent)
+            stack.line(self.tr("matchup_evaluation_pending"), metrics.font_small, palette.accent)
             return
         if not detail.checkpoints:
-            stack.line("No readable checkpoint evidence", metrics.font_small, palette.danger)
+            stack.line(self.tr("matchup_no_readable"), metrics.font_small, palette.danger)
             return
         for row in detail.checkpoints:
             stack.block(
@@ -127,7 +127,7 @@ class MatchupScreen:
             stack.space()
         if detail.next_checkpoint_generation is not None:
             stack.line(
-                f"Next planned checkpoint: generation {detail.next_checkpoint_generation} · pending",
+                self.tr("matchup_next_checkpoint", generation=detail.next_checkpoint_generation),
                 self._checkpoint_label_size(),
                 palette.accent,
             )
@@ -140,23 +140,23 @@ class MatchupScreen:
         metrics = self.game.layout
         palette = self.game.palette
         color_a, color_b, draw_color = self._matchup_side_colors()
-        stack.line("FINAL READING", metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("matchup_final_reading"), metrics.font_normal, palette.text, heading=True)
         stack.space()
         final = detail.final_checkpoint
         if final is None:
-            stack.line("Final checkpoint pending", metrics.font_normal, palette.accent)
+            stack.line(self.tr("matchup_final_pending"), metrics.font_normal, palette.accent)
             stack.wrapped(
-                "Only a valid checkpoint at the requested final generation is treated as final.",
+                self.tr("matchup_final_note"),
                 metrics.font_caption,
                 palette.muted,
             )
         else:
             rates = final.rates
-            stack.line(f"Generation {final.generation} · {final.games} games", metrics.font_caption, palette.muted)
+            stack.line(self.tr("matchup_generation_games", generation=final.generation, games=final.games), metrics.font_caption, palette.muted)
             for label, color in (
-                (f"Deck A · {rates[0] * 100:.1f}% ({final.deck_a_wins}/{final.games})", color_a),
-                (f"Deck B · {rates[2] * 100:.1f}% ({final.deck_b_wins}/{final.games})", color_b),
-                (f"Draws · {rates[1] * 100:.1f}% ({final.draws}/{final.games})", draw_color),
+                (self.tr("matchup_rate_a", rate=f"{rates[0] * 100:.1f}", wins=final.deck_a_wins, games=final.games), color_a),
+                (self.tr("matchup_rate_b", rate=f"{rates[2] * 100:.1f}", wins=final.deck_b_wins, games=final.games), color_b),
+                (self.tr("matchup_rate_draws", rate=f"{rates[1] * 100:.1f}", wins=final.draws, games=final.games), draw_color),
             ):
                 stack.line(label, metrics.font_small, color)
             if final.games < COMPARISON_TARGET:
@@ -167,26 +167,26 @@ class MatchupScreen:
             )
             if baseline is not None and baseline is not final:
                 change = (rates[0] - baseline.rates[0]) * 100
-                stack.line(f"Deck A: {change:+.1f} points from gen 1", metrics.font_caption, color_a)
+                stack.line(self.tr("matchup_change", change=f"{change:+.1f}"), metrics.font_caption, color_a)
         stack.space()
         stack.rule(palette.border)
         stack.space()
         workload = detail.workload
-        stack.line("RUN DEPTH", metrics.font_normal, palette.text, heading=True)
+        stack.line(self.tr("training_run_depth"), metrics.font_normal, palette.text, heading=True)
         stack.space()
         planned_checks = len(workload.planned_checkpoint_generations)
         facts = (
-            ("Controller populations", "2 evolving"),
-            ("Genomes / pop / gen", str(workload.population_size or "Unavailable")),
-            ("Learning games / genome / gen", str(workload.games_per_genome_per_generation or "Unavailable")),
-            ("Distinct learning games / gen", f"~{workload.learning_games_per_generation:,}"),
-            ("Learning gens complete", f"{workload.completed_generations} / {workload.requested_generations}"),
-            ("Checkpoint plan (games)", f"{planned_checks} × {workload.games_per_checkpoint}"),
-            ("Checkpoint evidence", f"{workload.recorded_checkpoints} · {workload.recorded_evaluation_games:,} games"),
-            ("Learning workload", f"~{workload.planned_learning_games:,} planned"),
-            ("Evaluation workload", f"{workload.planned_evaluation_games:,} planned"),
-            ("Overall workload", f"~{workload.planned_total_games:,} planned"),
-            ("Completed estimate", f"~{workload.completed_total_estimate:,} games"),
+            (self.tr("training_controller_populations"), self.tr("matchup_fact_populations_value")),
+            (self.tr("matchup_fact_genomes"), str(workload.population_size or self.tr("unavailable"))),
+            (self.tr("matchup_fact_games_genome"), str(workload.games_per_genome_per_generation or self.tr("unavailable"))),
+            (self.tr("matchup_fact_distinct"), f"~{workload.learning_games_per_generation:,}"),
+            (self.tr("matchup_fact_complete"), f"{workload.completed_generations} / {workload.requested_generations}"),
+            (self.tr("matchup_fact_plan"), f"{planned_checks} × {workload.games_per_checkpoint}"),
+            (self.tr("matchup_fact_evidence"), self.tr("matchup_value_evidence", count=workload.recorded_checkpoints, games=f"{workload.recorded_evaluation_games:,}")),
+            (self.tr("matchup_fact_learning_workload"), self.tr("matchup_value_planned_approx", count=f"{workload.planned_learning_games:,}")),
+            (self.tr("matchup_fact_evaluation_workload"), self.tr("matchup_value_planned", count=f"{workload.planned_evaluation_games:,}")),
+            (self.tr("matchup_fact_overall_workload"), self.tr("matchup_value_planned_approx", count=f"{workload.planned_total_games:,}")),
+            (self.tr("matchup_fact_completed"), self.tr("matchup_value_games_approx", count=f"{workload.completed_total_estimate:,}")),
         )
         for label, value in facts:
             stack.row(
@@ -203,17 +203,8 @@ class MatchupScreen:
     def _draw_matchup_dashboard(self, telemetry, detail):
         self.draw_background()
         item = self.dashboard_item
-        run_identity = getattr(item, "job_id", "Training run")
-        status = str(getattr(item, "status", telemetry.status) or "pending").upper()
-        progress = (
-            f" · GEN {telemetry.generation}/{telemetry.total_generations}"
-            if telemetry.total_generations > 0 and status == "RUNNING"
-            else ""
-        )
-        self.draw_title(
-            self.tr("matchup_results_title"),
-            f"{status.capitalize()}{progress}",
-        )
+        run_identity = getattr(item, "job_id", self.tr("training_run_default"))
+        self.draw_title(self.tr("matchup_results_title"), self._run_status_line(item, telemetry))
         contents = {
             "decks": lambda width: self._measured_height(self._matchup_decks_content, width, detail, run_identity),
             "checkpoints": lambda width: self._measured_height(self._matchup_checkpoints_content, width, detail),
@@ -235,7 +226,7 @@ class MatchupScreen:
             )
         )
         if detail is None:
-            self._draw_empty_insights(layout.viewport, "Loading matchup evidence…")
+            self._draw_empty_insights(layout.viewport, self.tr("matchup_loading"))
         else:
             self._draw_matchup_decks_panel(layout.decks, detail, run_identity)
             self._draw_matchup_checkpoints_panel(layout.checkpoints, detail)

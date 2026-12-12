@@ -185,6 +185,7 @@ class OptionsMenu(Menu):
                 self.tr("settings_reset_title"),
                 (self.tr("settings_reset_detail"),),
                 confirm_label=self.tr("settings_reset_action"),
+                destructive=True,
             ):
                 return
             self.game.settings = AppSettings()

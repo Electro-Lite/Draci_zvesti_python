@@ -46,9 +46,7 @@ class GuideScreen:
                 self.about_page += 1
 
     def _about_pages(self):
-        pages = list(self.ABOUT_PAGES)
-        pages[0] = self.game.language.training_about_counter_v1
-        return tuple(pages)
+        return self.game.language.training_about_pages
 
     def draw_training_about(self):
         self.draw_background()

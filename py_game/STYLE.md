@@ -37,6 +37,13 @@ Panels have one neutral border; only a warning panel gets a red edge.
 - Page names are plain nouns (Overview, Decks, Matchups, Cards, Notes). Every string exists in English and Czech in `language.py`.
 - Nothing is readable only on hover; charts are labelled so a screenshot can be printed.
 
+### Where a text lives
+- Text a screen draws is a key in `language.py`, added to `EnglishLanguage` and `CzechLanguage` together and shown with `self.tr("key", name=value)`. Never put a sentence in a screen file, and keep `{placeholders}` identical in both languages. A key that Czech lacks silently shows English, which is how a whole menu once went untranslated.
+- Text that a module outside the UI writes (network errors, training service messages, card rules) stays in English there. The screen shows it with `self.translate(text)`, which looks the exact English sentence up in `CzechLanguage.messages`; a sentence with `{name}` parts is a template. Unknown text is shown as it is.
+- Do not translate such a message where it is made. It may also travel to the other player, whose language can differ.
+- `tests/test_language.py` fails when an English key has no Czech one, when the placeholders differ, and when a card's ability name or rules text is not in `messages`: adding a card needs its Czech text.
+- A button that must look dangerous (a delete or stop) says so with `confirm_action(..., destructive=True)`; never decide that from the label text, which is translated.
+
 ## Checking a change
 ```bash
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_review   # screenshots
@@ -44,4 +51,4 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_audit --jso
 # ...change something...
 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy python -m py_game.visual_audit --compare before.json
 ```
-Look at the screenshots at 1280×720, 1912×1013 (maximised window), 2560×1440 and in Czech. The audit lists text that spills out of its box, overlaps other text, runs off screen or was truncated; read its `--compare` output as "what did I just break", and expect a few false positives (text under a dimmed dialog, content clipped by a scroll area).
+Look at the screenshots at 1280×720, 1912×1013 (maximised window), 2560×1440 and in Czech (Czech runs longer than English, so check it first). The audit lists text that spills out of its box, overlaps other text, runs off screen or was truncated; read its `--compare` output as "what did I just break", and expect a few false positives (text under a dimmed dialog, content clipped by a scroll area).

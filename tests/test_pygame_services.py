@@ -29,6 +29,7 @@ from choice_strategies.choice_strategy_ai_random import ChoiceStrategyAIRandom
 from py_game.deck_advisor import DeckAdvisor
 from py_game.deck_editor import ActivePane, DeckBuilderMenu
 from py_game.game import Game
+from py_game.language import EnglishLanguage
 from py_game.menu.basic_play_menu import BasicPlayMenu
 from py_game.menu.deck_menu import DeckMenu
 from py_game.menu.training_menu import TrainingMenu
@@ -418,7 +419,7 @@ class PygameServiceTests(unittest.TestCase):
     def test_training_about_guide_covers_every_configurable_setting(self):
         headings = {
             heading
-            for _title, _subtitle, entries in TrainingMenu.ABOUT_PAGES
+            for _title, _subtitle, entries in EnglishLanguage.training_about_pages
             for heading, _description in entries
         }
         self.assertTrue(
@@ -1061,6 +1062,7 @@ class PygameServiceTests(unittest.TestCase):
         strategy.waiting_for = ChoiceType.POSITION
         player.choice_strategy = strategy
         game = Game.__new__(Game)
+        game.language = EnglishLanguage()
         game.board = SimpleNamespace(
             player_on_turn=player,
             positions=[None, None, None, None, None, None],
@@ -1750,6 +1752,7 @@ class PygameServiceTests(unittest.TestCase):
             confirm_action=Mock(return_value=True),
         )
         game = Game.__new__(Game)
+        game.language = EnglishLanguage()
         game.training_service = service
         game.curr_menu = menu
         game.running = True
@@ -1774,6 +1777,7 @@ class PygameServiceTests(unittest.TestCase):
             confirm_action=Mock(return_value=False),
         )
         game = Game.__new__(Game)
+        game.language = EnglishLanguage()
         game.training_service = service
         game.curr_menu = menu
         game.running = True

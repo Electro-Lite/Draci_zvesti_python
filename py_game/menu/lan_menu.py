@@ -32,7 +32,7 @@ class LanMenu(Menu):
         super().__init__(game)
         self.mode = "root"
         self.selected = 0
-        self.message = "LAN play is intended for trusted local networks only"
+        self.message = self.tr("lan_trusted_only")
         self.message_color = self.game.palette.muted
         self.host: LanHost | None = None
         self.client: LanClient | None = None
@@ -63,7 +63,7 @@ class LanMenu(Menu):
 
     def _deck_label(self, deck_id: str | None) -> str:
         if not deck_id:
-            return "No valid decks"
+            return self.tr("lobby_no_valid_decks")
         return next(
             (
                 name
@@ -75,45 +75,45 @@ class LanMenu(Menu):
 
     def _rows(self):
         if self.mode == "root":
-            return ["Host LAN Game", "Join LAN Game", "Back"]
+            return [self.tr("lan_host_game"), self.tr("lan_join_game"), self.tr("back")]
         if self.mode == "join_setup":
             return [
-                f"Host address: {self.join_host}",
-                f"Port: {self.game.settings.lan_port}",
-                "Connect",
-                "Back",
+                self.tr("lan_host_address", host=self.join_host),
+                self.tr("lan_port_row", port=self.game.settings.lan_port),
+                self.tr("lan_connect"),
+                self.tr("back"),
             ]
         if self.mode == "host_lobby":
             state = self.lobby.state
             deck = self._deck_label(self.deck_ids[self.deck_index] if self.deck_ids else None)
             ready = state.host.ready
             guest = (
-                f"{state.guest.name} — {'Ready' if state.guest.ready else 'Not ready'}"
+                self.tr("lobby_guest_is_ready" if state.guest.ready else "lobby_guest_not_ready", name=state.guest.name)
                 if state.guest
-                else "Waiting for player…"
+                else self.tr("lobby_waiting_player")
             )
             address = f"{self.local_ip}:{self.host.port if self.host else self.game.settings.lan_port}"
             return [
-                f"Host deck: {deck}",
-                f"Host ready: {'Yes' if ready else 'No'}",
-                f"Address: {address} (copy)",
-                f"Guest: {guest}",
-                "Start match" if state.can_start else "Waiting for both players",
-                "Cancel lobby",
+                self.tr("lobby_host_deck", deck=deck),
+                self.tr("lobby_host_ready", answer=self.tr("yes" if ready else "no")),
+                self.tr("lan_address_row", address=address),
+                self.tr("lobby_guest", guest=guest),
+                self.tr("lobby_start_match" if state.can_start else "lobby_waiting_both"),
+                self.tr("lan_cancel_lobby"),
             ]
         if self.mode == "guest_lobby":
             deck = self._deck_label(self.deck_ids[self.deck_index] if self.deck_ids else None)
             host = (self.remote_lobby or {}).get("host") or {}
-            host_name = host.get("name", "Host")
+            host_name = host.get("name", self.tr("lobby_default_host"))
             return [
-                f"Guest deck: {deck}",
-                f"Guest ready: {'Yes' if self.guest_ready else 'No'}",
-                f"Host: {host_name}",
-                f"Host ready: {'Yes' if host.get('ready') else 'No'}",
-                "Waiting for host to start",
-                "Leave lobby",
+                self.tr("lobby_guest_deck", deck=deck),
+                self.tr("lobby_guest_ready", answer=self.tr("yes" if self.guest_ready else "no")),
+                self.tr("lobby_host_name", name=host_name),
+                self.tr("lobby_host_ready", answer=self.tr("yes" if host.get("ready") else "no")),
+                self.tr("lobby_waiting_host"),
+                self.tr("lobby_leave"),
             ]
-        return ["Connecting…", "Cancel"]
+        return [self.tr("lobby_connecting"), self.tr("cancel")]
 
     def _enabled(self):
         rows = self._rows()
@@ -134,7 +134,7 @@ class LanMenu(Menu):
         return enabled
 
     def _set_error(self, value: str):
-        self.message = value
+        self.message = self.translate(value)
         self.message_color = self.game.palette.danger
 
     def _send_host(self, message_type, payload, **metadata) -> bool:
@@ -145,19 +145,19 @@ class LanMenu(Menu):
             peer.send(message_type, payload, **metadata)
             return True
         except ConnectionError:
-            self._set_error("Guest connection was lost; the host lobby remains open")
+            self._set_error(self.tr("lan_guest_connection_lost"))
             return False
 
     def _send_client(self, message_type, payload, **metadata) -> bool:
         peer = self.client.peer if self.client else None
         if peer is None:
-            self._set_error("Not connected to a host")
+            self._set_error(self.tr("lan_not_connected"))
             return False
         try:
             peer.send(message_type, payload, **metadata)
             return True
         except ConnectionError:
-            self._set_error("The host connection was lost; reconnect from the Join screen")
+            self._set_error(self.tr("lan_host_connection_lost"))
             return False
 
     def _start_host(self):
@@ -176,7 +176,7 @@ class LanMenu(Menu):
             return
         self.mode = "host_lobby"
         self.selected = 0
-        self.message = f"Share {self.local_ip}:{self.host.port} with the other player"
+        self.message = self.tr("lan_share_address", address=f"{self.local_ip}:{self.host.port}")
         self.message_color = self.game.palette.success
 
     def _connect(self):
@@ -199,7 +199,7 @@ class LanMenu(Menu):
             return
         self.mode = "connecting"
         self.selected = 1
-        self.message = f"Connecting to {self.join_host}:{self.game.settings.lan_port}…"
+        self.message = self.tr("lan_connecting_to", address=f"{self.join_host}:{self.game.settings.lan_port}")
         self.message_color = self.game.palette.muted
 
     def _broadcast_lobby(self):
@@ -210,7 +210,7 @@ class LanMenu(Menu):
         if self.host:
             for event in self.host.poll():
                 if event.kind == "connected":
-                    self.message = "Player connected; waiting for handshake"
+                    self.message = self.tr("lan_player_connected")
                     self.message_color = self.game.palette.success
                 elif event.kind == "message" and event.message:
                     try:
@@ -230,11 +230,11 @@ class LanMenu(Menu):
                 elif event.kind == "error":
                     self._set_error(explain_connection_error(event.detail))
                 elif event.kind == "protocol_error":
-                    self._set_error(f"Protocol error: {event.detail}")
+                    self._set_error(self.tr("protocol_error", detail=self.translate(event.detail)))
                 elif event.kind == "disconnected" and self.lobby:
                     self.lobby.state.guest = None
                     self.lobby.state.status = LobbyStatus.WAITING_FOR_PLAYER
-                    self.message = "Guest disconnected; lobby remains open"
+                    self.message = self.tr("lan_guest_disconnected")
                     self.message_color = self.game.palette.muted
         if self.client:
             client_events = self.client.poll()
@@ -245,7 +245,7 @@ class LanMenu(Menu):
                         hello_payload(self.game.settings.player_name),
                         request_id=uuid4().hex,
                     )
-                    self.message = "Connected; completing handshake…"
+                    self.message = self.tr("lan_handshake")
                 elif event.kind == "message" and event.message:
                     if event.message.type == MessageType.START_MATCH.value:
                         # The poll may already contain the first snapshots or
@@ -264,14 +264,14 @@ class LanMenu(Menu):
                     self.client = None
                     break
                 elif event.kind == "protocol_error":
-                    self._set_error(f"Protocol error: {event.detail}")
+                    self._set_error(self.tr("protocol_error", detail=self.translate(event.detail)))
                     self.mode = "join_setup"
                     self.selected = 2
                     self.client.close()
                     self.client = None
                     break
                 elif event.kind == "disconnected" and self.mode != "root":
-                    self._set_error("The host closed the LAN session")
+                    self._set_error(self.tr("lan_host_closed"))
                     self.mode = "join_setup"
                     self.selected = 2
                     self.client.close()
@@ -288,21 +288,21 @@ class LanMenu(Menu):
             self.selected = 0
             self.game.settings.last_join_host = self.join_host
             self.game.settings_store.save(self.game.settings)
-            self.message = "Lobby connected"
+            self.message = self.tr("lan_lobby_connected")
             self.message_color = self.game.palette.success
         elif message_type == MessageType.ERROR:
-            self._set_error(str(payload.get("message", "The host rejected the request")))
+            self._set_error(str(payload.get("message", self.tr("lan_host_rejected"))))
         elif message_type == MessageType.START_MATCH:
             self._match_started = True
             self.game.lan_client_game_loop(self.client, payload)
             self._match_started = False
         elif message_type == MessageType.DISCONNECT:
-            self._set_error(str(payload.get("reason", "Host disconnected")))
+            self._set_error(str(payload.get("reason", self.tr("lan_host_disconnected"))))
             self.mode = "join_setup"
 
     def _cycle_deck(self, direction=1):
         if not self.deck_ids:
-            self._set_error("Create a valid deck before joining a LAN match")
+            self._set_error(self.tr("lan_need_deck_to_join"))
             return
         self.deck_index = (self.deck_index + direction) % len(self.deck_ids)
         deck_id = self.deck_ids[self.deck_index]
@@ -327,10 +327,10 @@ class LanMenu(Menu):
             if not pg.scrap.get_init():
                 pg.scrap.init()
             pg.scrap.put(pg.SCRAP_TEXT, address.encode("utf-8") + b"\0")
-            self.message = f"Copied {address}"
+            self.message = self.tr("lan_copied", address=address)
             self.message_color = self.game.palette.success
         except pg.error:
-            self.message = f"Address: {address}"
+            self.message = self.tr("lan_address_message", address=address)
             self.message_color = self.game.palette.muted
 
     def _activate(self, direction=1):
@@ -344,12 +344,12 @@ class LanMenu(Menu):
                 self._leave()
         elif self.mode == "join_setup":
             if self.selected == 0:
-                value = self._text_dialog("Host IP address or name", self.join_host, 253)
+                value = self._text_dialog(self.tr("lan_host_prompt"), self.join_host, 253)
                 if value and value.strip():
                     self.join_host = value.strip()
             elif self.selected == 1:
                 value = self._text_dialog(
-                    "LAN port",
+                    self.tr("settings_lan_port"),
                     str(self.game.settings.lan_port),
                     5,
                     str.isdigit,
@@ -360,7 +360,7 @@ class LanMenu(Menu):
                         self.game.settings.lan_port = port
                         self.game.settings_store.save(self.game.settings)
                     else:
-                        self._set_error("LAN port must be between 1024 and 65535")
+                        self._set_error(self.tr("lan_port_error"))
             elif self.selected == 2:
                 self._connect()
             else:
@@ -395,7 +395,7 @@ class LanMenu(Menu):
                 self._cycle_deck(direction)
             elif self.selected == 1 and self.client and self.client.peer:
                 if not ((self.remote_lobby or {}).get("guest") or {}).get("deck_id"):
-                    self._set_error("Select a valid deck before becoming ready")
+                    self._set_error(self.tr("lobby_select_deck_first"))
                     return
                 self.guest_ready = not self.guest_ready
                 self._send_client(MessageType.READY, {"ready": self.guest_ready})
@@ -410,7 +410,7 @@ class LanMenu(Menu):
         if self.lobby.guest_deck is None:
             self.lobby.state.guest.ready = False
             self.lobby._update_status()
-            self._set_error("The guest deck composition is unavailable; select the deck again")
+            self._set_error(self.tr("lobby_guest_deck_unavailable"))
             self._broadcast_lobby()
             return
         seed = pg.time.get_ticks()
@@ -474,11 +474,11 @@ class LanMenu(Menu):
 
     def _subtitle(self):
         subtitles = {
-            "root": "Host a match or join by IP address",
-            "join_setup": "Enter the host's LAN address and port",
-            "connecting": "This can take a few seconds",
-            "host_lobby": f"Hosting at {self.local_ip}:{self.host.port if self.host else self.game.settings.lan_port}",
-            "guest_lobby": f"Connected to {self.join_host}:{self.game.settings.lan_port}",
+            "root": self.tr("lan_subtitle_root"),
+            "join_setup": self.tr("lan_subtitle_join"),
+            "connecting": self.tr("lan_subtitle_connecting"),
+            "host_lobby": self.tr("lan_subtitle_hosting", address=f"{self.local_ip}:{self.host.port if self.host else self.game.settings.lan_port}"),
+            "guest_lobby": self.tr("lan_subtitle_connected", address=f"{self.join_host}:{self.game.settings.lan_port}"),
         }
         return subtitles.get(self.mode, "")
 
@@ -501,7 +501,7 @@ class LanMenu(Menu):
             if not self.run_display:
                 break
             self.draw_background()
-            self.draw_title("LAN Match", self._subtitle())
+            self.draw_title(self.tr("lan_title"), self._subtitle())
             self.draw_buttons()
             self.draw_message(self.message, self.message_color)
             self.blit_screen()

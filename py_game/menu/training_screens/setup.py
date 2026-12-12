@@ -42,13 +42,10 @@ class SetupScreen:
 
     def _preset_summary(self):
         if self.kind in COUNTER_KINDS:
-            return (
-                f"{self.cockpit.value('outer_generations')} counter · "
-                f"{self._generation()} controller gen"
-            )
+            return self.tr("preset_summary_counter", counter=self.cockpit.value("outer_generations"), generations=self._generation())
         if self.kind == TrainingKind.MATCHUP_EVALUATION:
-            return f"{self._generation()} gen · {self.cockpit.value('evaluation_games')}/checkpoint"
-        return f"{self.cockpit.value('outer_generations')} outer · {self._generation()} inner gen"
+            return self.tr("preset_summary_matchup", generations=self._generation(), games=self.cockpit.value("evaluation_games"))
+        return self.tr("preset_summary_evolution", outer=self.cockpit.value("outer_generations"), inner=self._generation())
 
     def _apply_preset(self, index=None):
         if index is None:
@@ -61,7 +58,7 @@ class SetupScreen:
     def _request(self):
         validation = self.cockpit.validate()
         if validation.request is None:
-            first = next(iter(validation.errors.values()), "Training request is incomplete")
+            first = next(iter(validation.errors.values()), self.tr("training_request_incomplete"))
             raise ValueError(first)
         return validation.request
 
@@ -85,7 +82,7 @@ class SetupScreen:
 
     def _deck_label(self, deck_id: str | None) -> str:
         if not deck_id:
-            return "No decks available"
+            return self.tr("training_no_decks")
         return next(
             (
                 name
@@ -128,24 +125,24 @@ class SetupScreen:
         if key == "evaluation_games" and self.kind in COUNTER_KINDS:
             return self.tr("training_games_counter")
         if key == "deck_id":
-            return self.tr("training_deck") if self.kind in COUNTER_KINDS else "Deck A"
+            return self.tr("training_deck") if self.kind in COUNTER_KINDS else self.tr("training_deck_a")
         if key == "opponent_deck_id":
-            return "Deck B"
+            return self.tr("training_deck_b")
         if key == "max_card_power":
             return self.tr("training_max_card_level")
         if key == "banned_card_ids":
             return self.tr("training_banned_cards")
         return {
             "run_label": self.tr("training_run_label"),
-            "deck_id": "Player deck",
-            "opponent_deck_id": "Opponent deck",
-            "seeds": "Seed set",
+            "deck_id": self.tr("training_player_deck"),
+            "opponent_deck_id": self.tr("training_opponent_deck"),
+            "seeds": self.tr("training_seed_set"),
             "outer_generations": self.tr("training_outer_generations"),
             "evaluator_generations": self.tr("training_inner_generations"),
             "matches_per_genome": self.tr("training_rivals_per_generation"),
             "workers": self.tr("training_evaluator_workers"),
             "holdout_seed_pairs": self.tr("training_validation_seed_pairs"),
-            "evaluation_games": "Games / checkpoint",
+            "evaluation_games": self.tr("training_games_checkpoint_short"),
         }.get(key, key.replace("_", " ").title())
 
     def _setup_focus_order(self):
@@ -241,7 +238,7 @@ class SetupScreen:
             self.setup_picker_page = 0
             return
         if not self.deck_ids:
-            self.message = "Create a deck before configuring player training"
+            self.message = self.tr("training_create_deck_first")
             self.message_color = self.game.palette.danger
             return
         self.setup_picker_key = key
@@ -672,10 +669,10 @@ class SetupScreen:
             return (
                 (self.tr("training_mission").upper(), self._mission_label(self.kind)),
                 (self.tr("training_preset").upper(), self._preset_display_label(self.cockpit.preset_label)),
-                ("DECK A", self._deck_label(request.deck_id if request else self.cockpit.value("deck_id"))),
-                ("DECK B", self._deck_label(request.opponent_deck_id if request else self.cockpit.value("opponent_deck_id"))),
+                (self.tr("training_deck_a").upper(), self._deck_label(request.deck_id if request else self.cockpit.value("deck_id"))),
+                (self.tr("training_deck_b").upper(), self._deck_label(request.opponent_deck_id if request else self.cockpit.value("opponent_deck_id"))),
                 (self.tr("training_controller_learning").upper(), str(request.evaluator_generations) if request else self.cockpit.value("evaluator_generations")),
-                (self.tr("training_checkpoint").upper(), f"{request.evaluation_games} seat-balanced games" if request else self.cockpit.value("evaluation_games")),
+                (self.tr("training_checkpoint").upper(), self.tr("training_seat_balanced_games", count=request.evaluation_games) if request else self.cockpit.value("evaluation_games")),
             )
         seeds = request.seeds if request else ()
         return (
@@ -684,8 +681,8 @@ class SetupScreen:
                 self._mission_label(self.kind),
             ),
             (self.tr("training_preset").upper(), self._preset_display_label(self.cockpit.preset_label)),
-            (self.tr("training_seeds").upper(), f"{len(seeds)} independent runs" if seeds else self.tr("training_available")),
-            (self.tr("training_evolution").upper(), f"{request.outer_generations} outer / {request.evaluator_generations} inner" if request else self.tr("training_available")),
+            (self.tr("training_seeds").upper(), self.tr("training_independent_runs", count=len(seeds)) if seeds else self.tr("training_available")),
+            (self.tr("training_evolution").upper(), self.tr("training_outer_inner", outer=request.outer_generations, inner=request.evaluator_generations) if request else self.tr("training_available")),
             (self.tr("training_rivals_per_generation").upper(), f"{request.matches_per_genome}" if request else self.cockpit.value("matches_per_genome")),
             (self.tr("training_validation_pairs").upper(), f"{request.holdout_seed_pairs}" if request else self.cockpit.value("holdout_seed_pairs")),
         )
@@ -765,7 +762,7 @@ class SetupScreen:
         self._cockpit_heading(panel, config_title, max(15, self.game.layout.font_normal - 1))
         if self.kind == TrainingKind.DECK_BUILDER and layout.mode == "wide":
             self.game.draw_text_left(
-                "NEAT evolves a deck builder that constructs each candidate.",
+                self.tr("training_neat_builder_note"),
                 self.game.layout.font_caption,
                 x,
                 panel.y + 43,
@@ -806,7 +803,7 @@ class SetupScreen:
             else self.tr("training_workload")
         )
         stack = self._cockpit_heading(panel, title, max(15, self.game.layout.font_normal - 1))
-        workload = training_workload(validation.request) if validation.request else None
+        workload = training_workload(validation.request, self.game.language) if validation.request else None
         if self.kind in COUNTER_KINDS:
             if layout.mode == "wide":
                 self._draw_setup_field("evaluation_games", validation)
@@ -826,17 +823,14 @@ class SetupScreen:
             )
             if workload:
                 y = panel.bottom - max(42, self.game.layout.target_height)
-                headline = workload.headline
-                if headline.startswith("About ") and headline.endswith(" simulated games"):
-                    headline = self.tr("training_simulated_games", count=headline[6:-16])
-                self.game.draw_text_left(headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
+                self.game.draw_text_left(workload.headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
         elif self.kind == TrainingKind.MATCHUP_EVALUATION:
             if layout.mode == "wide":
                 self._draw_setup_field("evaluation_games", validation)
-            checkpoints = " · ".join(map(str, self.cockpit.checkpoints())) or "Pending"
-            self._draw_read_only_field("checkpoint_display", "Win-rate checkpoints", checkpoints)
-            deck_status = "2 fixed decks selected" if self.deck_ids and not {"deck_id", "opponent_deck_id"} & validation.errors.keys() else "Deck selection incomplete"
-            self._draw_read_only_field("deck_status", "Matchup", deck_status)
+            checkpoints = " · ".join(map(str, self.cockpit.checkpoints())) or self.tr("training_available")
+            self._draw_read_only_field("checkpoint_display", self.tr("training_winrate_checkpoints"), checkpoints)
+            deck_status = self.tr("training_decks_selected") if self.deck_ids and not {"deck_id", "opponent_deck_id"} & validation.errors.keys() else self.tr("training_decks_incomplete")
+            self._draw_read_only_field("deck_status", self.tr("training_matchup"), deck_status)
             if workload:
                 y = panel.bottom - max(42, self.game.layout.target_height)
                 self.game.draw_text_left(workload.headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
@@ -846,7 +840,7 @@ class SetupScreen:
                 for detail in workload.details[:3]:
                     stack.line(detail, self.game.layout.font_caption, self.game.palette.muted)
             else:
-                stack.line("Correct the highlighted settings to calculate workload", self.game.layout.font_small, self.game.palette.danger)
+                stack.line(self.tr("training_workload_invalid"), self.game.layout.font_small, self.game.palette.danger)
 
     def _draw_cockpit_summary(self, layout, validation):
         panel = layout.panels["summary"]
@@ -866,9 +860,9 @@ class SetupScreen:
         status_text = (
             self.tr("training_ready_review_upper")
             if ready
-            else "FINISH EDITING"
+            else self.tr("training_finish_editing")
             if validation.valid
-            else f"FIX {len(validation.errors)} SETTINGS"
+            else self.tr("training_fix_settings", count=len(validation.errors))
         )
         stack.line(status_text, metrics.font_caption, palette.success if ready else palette.danger)
         if validation.errors:
@@ -879,10 +873,10 @@ class SetupScreen:
             panel = layout.panels.get("actions")
             if panel and panel.bottom > layout.viewport.y and panel.y < layout.viewport.bottom:
                 self._draw_cockpit_panel(panel)
-                self._draw_setup_button("advanced", "Advanced", compact=True)
-                self._draw_setup_button("about", "Guide", compact=True)
-                self._draw_setup_button("runs", "Runs", compact=True)
-                self._draw_setup_button("back", "Back", compact=True)
+                self._draw_setup_button("advanced", self.tr("training_advanced_short"), compact=True)
+                self._draw_setup_button("about", self.tr("training_guide_short"), compact=True)
+                self._draw_setup_button("runs", self.tr("training_runs_short"), compact=True)
+                self._draw_setup_button("back", self.tr("back"), compact=True)
         launch_enabled = validation.valid and self.setup_edit_key is None and not self.setup_starting
         label = self.tr("training_starting") if self.setup_starting else self.tr("training_review_launch") + " >"
         self._draw_setup_button("launch", label, selected=False, enabled=launch_enabled)
@@ -919,7 +913,7 @@ class SetupScreen:
             self.game.display.set_clip(None)
             self._draw_setup_scrollbar(layout)
             launch_enabled = validation.valid and self.setup_edit_key is None and not self.setup_starting
-            label = "Starting training…" if self.setup_starting else "Review & launch >"
+            label = self.tr("training_starting") if self.setup_starting else self.tr("training_review_launch") + " >"
             self._draw_setup_button("launch", label, selected=False, enabled=launch_enabled)
         else:
             self._draw_cockpit_actions(layout, validation)
@@ -937,11 +931,11 @@ class SetupScreen:
         title = (
             self.tr("training_select_banned")
             if self.setup_picker_key == "banned_card_ids"
-            else "Select Deck B"
+            else self.tr("training_select_deck_b")
             if self.setup_picker_key == "opponent_deck_id"
-            else "Select Deck A"
+            else self.tr("training_select_deck_a")
             if self.kind == TrainingKind.MATCHUP_EVALUATION
-            else "Select deck"
+            else self.tr("select_deck")
         )
         self.game.draw_text_left(title, self.game.layout.font_normal, panel.x + self.game.layout.gap, panel.y + 27, self.game.palette.text, panel.width - self.game.layout.gap * 2, heading=True)
         font = pg.font.Font(self.game.font_name, max(12, self.game.layout.font_small))
@@ -963,24 +957,24 @@ class SetupScreen:
         previous_rect, next_rect = self._picker_pagination_rects(panel)
         Button(
             "picker_previous",
-            "< Previous",
+            "< " + self.tr("training_previous"),
             previous_rect,
             enabled=self.setup_picker_page > 0,
             hovered=previous_rect.contains(self.game.mouse_position),
         ).draw(self.game.display, font, self.game.palette)
         Button(
             "picker_next",
-            "Next >",
+            self.tr("training_next") + " >",
             next_rect,
             enabled=self.setup_picker_page < page_count - 1,
             hovered=next_rect.contains(self.game.mouse_position),
         ).draw(self.game.display, font, self.game.palette)
         self.game.draw_text(
             (
-                f"Page {self.setup_picker_page + 1} / {page_count}  •  "
+                f"{self.tr('training_page', current=self.setup_picker_page + 1, total=page_count)}  •  "
                 f"{len(banned)} {self.tr('training_banned_cards').lower()}  •  Esc: {self.tr('training_done')}"
                 if self.setup_picker_key == "banned_card_ids"
-                else f"Page {self.setup_picker_page + 1} / {page_count}  •  {len(self.deck_ids)} decks"
+                else f"{self.tr('training_page', current=self.setup_picker_page + 1, total=page_count)}  •  {self.tr('training_picker_decks', count=len(self.deck_ids))}"
             ),
             self.game.layout.font_caption,
             panel.center[0],
@@ -993,56 +987,56 @@ class SetupScreen:
             len(values)
             for values in (request.neat_config_overrides or {}).values()
         )
-        advanced_label = f"{advanced} override(s)" if advanced else "Project defaults"
+        advanced_label = self.tr("training_overrides_count", count=advanced) if advanced else self.tr("training_project_defaults")
         level_label = {
             0: self.tr("card_level_starter"),
             1: self.tr("card_level_normal"),
             2: self.tr("card_level_legendary"),
         }.get(request.max_card_power, str(request.max_card_power))
-        restrictions = f"{level_label} · {len(request.banned_card_ids)} banned"
+        restrictions = self.tr("training_level_banned", level=level_label, count=len(request.banned_card_ids))
         if request.kind in COUNTER_KINDS:
             return (
-                ("Deck", self._deck_label(request.deck_id)),
-                ("Counter generations", request.outer_generations),
-                ("Persistent controller generations", request.evaluator_generations),
-                ("Workers", request.workers),
-                ("Games / counter deck", request.evaluation_games),
-                ("Card pool", restrictions),
+                (self.tr("training_deck"), self._deck_label(request.deck_id)),
+                (self.tr("training_counter_generations"), request.outer_generations),
+                (self.tr("training_persistent_controller_generations"), request.evaluator_generations),
+                (self.tr("training_workers"), request.workers),
+                (self.tr("training_games_counter"), request.evaluation_games),
+                (self.tr("training_card_pool"), restrictions),
                 (
-                    "Counter optimizer",
-                    "Direct composition GA v2"
+                    self.tr("training_counter_optimizer"),
+                    self.tr("training_optimizer_direct_v2")
                     if request.kind == TrainingKind.COUNTER_V2
-                    else "NEAT deck builder v1",
+                    else self.tr("training_optimizer_neat_v1"),
                 ),
-                ("NEAT config", advanced_label),
+                (self.tr("training_neat_config"), advanced_label),
             )
         if request.kind == TrainingKind.MATCHUP_EVALUATION:
             checkpoints = ", ".join(
                 map(str, matchup_checkpoints(request.evaluator_generations))
             )
             return (
-                ("Deck A", self._deck_label(request.deck_id)),
-                ("Deck B", self._deck_label(request.opponent_deck_id)),
-                ("Controller generations", request.evaluator_generations),
-                ("Workers", request.workers),
-                ("Games / checkpoint", request.evaluation_games),
-                ("Checkpoints", checkpoints),
-                ("NEAT config", advanced_label),
+                (self.tr("training_deck_a"), self._deck_label(request.deck_id)),
+                (self.tr("training_deck_b"), self._deck_label(request.opponent_deck_id)),
+                (self.tr("training_controller_generations"), request.evaluator_generations),
+                (self.tr("training_workers"), request.workers),
+                (self.tr("training_games_checkpoint_short"), request.evaluation_games),
+                (self.tr("training_checkpoints"), checkpoints),
+                (self.tr("training_neat_config"), advanced_label),
             )
         return (
-            ("Seed set", ", ".join(map(str, request.seeds))),
-            ("Generations", f"{request.outer_generations} outer · {request.evaluator_generations} inner"),
-            ("Rival decks per gen", request.matches_per_genome),
-            ("Evaluator workers", request.workers),
-            ("Validation seed pairs", request.holdout_seed_pairs),
-            ("Card pool", restrictions),
+            (self.tr("training_seed_set"), ", ".join(map(str, request.seeds))),
+            (self.tr("training_generations"), self.tr("training_outer_inner_dots", outer=request.outer_generations, inner=request.evaluator_generations)),
+            (self.tr("training_rivals_per_generation"), request.matches_per_genome),
+            (self.tr("training_evaluator_workers"), request.workers),
+            (self.tr("training_validation_seed_pairs"), request.holdout_seed_pairs),
+            (self.tr("training_card_pool"), restrictions),
             (
-                "Engine",
-                "20 unique compositions · direct genetic evolution"
+                self.tr("training_engine"),
+                self.tr("training_engine_direct")
                 if request.kind == TrainingKind.DECK_POOL_V2
-                else "20 NEAT deck-builder genomes · indirect construction",
+                else self.tr("training_engine_neat"),
             ),
-            ("NEAT config", advanced_label),
+            (self.tr("training_neat_config"), advanced_label),
         )
 
     def _draw_setup_review(self):
@@ -1058,9 +1052,9 @@ class SetupScreen:
         palette = self.game.palette
         stack = Stack(self.game, panel.x + metrics.gap * 2, panel.y + metrics.gap * 2, panel.width - metrics.gap * 4)
         stack.line(self.tr("training_review_title"), metrics.font_large, palette.text, heading=True)
-        stack.line(f"{request.kind.value} · {request.run_label}", metrics.font_small, palette.muted)
+        stack.line(f"{self._mission_label(request.kind)} · {request.run_label}", metrics.font_small, palette.muted)
         stack.space()
-        workload = training_workload(request)
+        workload = training_workload(request, self.game.language)
         headline_size = max(13, metrics.font_normal - 2)
         tail = self.game.text_height(headline_size) + self.game.text_height(metrics.font_caption) + metrics.gap * 2
         available_bottom = button_rects[0].y - metrics.gap * 2
@@ -1071,7 +1065,7 @@ class SetupScreen:
         stack.space()
         stack.line(workload.headline, headline_size, palette.accent)
         stack.line(self.tr("review_start_note"), metrics.font_caption, palette.muted)
-        labels = ("Back to settings", "Starting…" if self.setup_starting else "Start training")
+        labels = (self.tr("training_back_settings"), self.tr("training_starting_short") if self.setup_starting else self.tr("training_start"))
         font = pg.font.Font(self.game.font_name, max(12, self.game.layout.font_normal - 2))
         for index, (label, rect) in enumerate(zip(labels, button_rects)):
             Button(
@@ -1112,7 +1106,7 @@ class SetupScreen:
         elif key == "workload":
             workload = self.cockpit.workload()
             if workload:
-                self.show_lines("Planned workload", (workload.headline, *workload.details))
+                self.show_lines(self.tr("training_planned_workload"), (workload.headline, *workload.details))
         else:
             aliases = {
                 "deck": "deck_id",
