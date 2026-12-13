@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pygame as pg
 
+from neat_ai.config_profiles import default_values
+from neat_ai.direct_deck_evolution_algorithm import CompositionEvolutionSettings
 from neat_ai.training_plan import matchup_checkpoints
 from py_game.training_service import TrainingKind
 from py_game.ui.layout import RectSpec
@@ -15,7 +18,38 @@ from py_game.ui.training_setup import presets_for, training_workload
 from py_game.ui.widgets import Button
 from py_game.ui.neat_advanced import AdvancedNeatEditor
 from py_game.menu.training_screens.shared import COUNTER_KINDS
+from py_game.ui.training_cockpit import EVOLUTION_KINDS
 from py_game.theme import BORDER, BORDER_HAIRLINE, RADIUS_LG, RADIUS_SM, RADIUS_TRACK
+
+# What the help panel says about a field: (field, kind group) -> language key.
+# A field with the same meaning in every group is listed once under None.
+FIELD_HELP = {
+    ("run_label", None): "setup_help_run_label",
+    ("seeds", None): "setup_help_seeds",
+    ("deck_id", "counter"): "setup_help_deck_counter",
+    ("deck_id", "matchup"): "setup_help_deck_a",
+    ("opponent_deck_id", None): "setup_help_deck_b",
+    ("outer_generations", "counter"): "setup_help_outer_counter",
+    ("outer_generations", "evolution"): "setup_help_outer_evolution",
+    ("evaluator_generations", "counter"): "setup_help_inner_counter",
+    ("evaluator_generations", "matchup"): "setup_help_inner_matchup",
+    ("evaluator_generations", "evolution"): "setup_help_inner_evolution",
+    ("matches_per_genome", None): "setup_help_rivals",
+    ("holdout_seed_pairs", None): "setup_help_holdout",
+    ("workers", None): "setup_help_workers",
+    ("evaluation_games", "counter"): "setup_help_games_counter",
+    ("evaluation_games", "matchup"): "setup_help_games_matchup",
+    ("checkpoint_display", None): "setup_help_checkpoints",
+    ("max_card_power", None): "setup_help_card_level",
+    ("banned_card_ids", None): "setup_help_banned",
+}
+MISSION_HELP = {
+    TrainingKind.PLAYER_DECK: "setup_help_mission_counter_neat",
+    TrainingKind.COUNTER_V2: "setup_help_mission_counter_sde",
+    TrainingKind.MATCHUP_EVALUATION: "setup_help_mission_matchup",
+    TrainingKind.DECK_BUILDER: "setup_help_mission_deck_neat",
+    TrainingKind.DECK_POOL_V2: "setup_help_mission_deck_sde",
+}
 
 
 class SetupScreen:
@@ -637,50 +671,6 @@ class SetupScreen:
             self.game.palette.text if value else self.game.palette.muted,
             rect.width - 20,
         )
-        if error:
-            self.game.draw_text_left(
-                error,
-                self.game.layout.font_caption,
-                rect.x,
-                rect.bottom + 7,
-                self.game.palette.danger,
-                rect.width,
-            )
-
-    def _summary_rows(self, request):
-        if self.kind in COUNTER_KINDS:
-            return (
-                (
-                    self.tr("training_mission").upper(),
-                    self._mission_label(self.kind),
-                ),
-                (self.tr("training_preset").upper(), self._preset_display_label(self.cockpit.preset_label)),
-                (self.tr("training_deck_under_test").upper(), self._deck_label(request.deck_id if request else self.cockpit.value("deck_id"))),
-                (self.tr("training_counter_evolution").upper(), self.tr("training_generations_value", count=request.outer_generations) if request else self.cockpit.value("outer_generations")),
-                (self.tr("training_controller_learning").upper(), self.tr("training_persistent_generations", count=request.evaluator_generations) if request else self.cockpit.value("evaluator_generations")),
-                (self.tr("training_validation").upper(), self.tr("training_games_counter_value", count=request.evaluation_games) if request else self.tr("training_games_counter_value", count=self.cockpit.value('evaluation_games'))),
-            )
-        if self.kind == TrainingKind.MATCHUP_EVALUATION:
-            return (
-                (self.tr("training_mission").upper(), self._mission_label(self.kind)),
-                (self.tr("training_preset").upper(), self._preset_display_label(self.cockpit.preset_label)),
-                (self.tr("training_deck_a").upper(), self._deck_label(request.deck_id if request else self.cockpit.value("deck_id"))),
-                (self.tr("training_deck_b").upper(), self._deck_label(request.opponent_deck_id if request else self.cockpit.value("opponent_deck_id"))),
-                (self.tr("training_controller_learning").upper(), str(request.evaluator_generations) if request else self.cockpit.value("evaluator_generations")),
-                (self.tr("training_checkpoint").upper(), self.tr("training_seat_balanced_games", count=request.evaluation_games) if request else self.cockpit.value("evaluation_games")),
-            )
-        seeds = request.seeds if request else ()
-        return (
-            (
-                self.tr("training_mission").upper(),
-                self._mission_label(self.kind),
-            ),
-            (self.tr("training_preset").upper(), self._preset_display_label(self.cockpit.preset_label)),
-            (self.tr("training_seeds").upper(), self.tr("training_independent_runs", count=len(seeds)) if seeds else self.tr("training_available")),
-            (self.tr("training_evolution").upper(), self.tr("training_outer_inner", outer=request.outer_generations, inner=request.evaluator_generations) if request else self.tr("training_available")),
-            (self.tr("training_rivals_per_generation").upper(), f"{request.matches_per_genome}" if request else self.cockpit.value("matches_per_genome")),
-            (self.tr("training_validation_pairs").upper(), f"{request.holdout_seed_pairs}" if request else self.cockpit.value("holdout_seed_pairs")),
-        )
 
     def _draw_cockpit_header(self, layout):
         title = self.tr("training_title")
@@ -751,18 +741,8 @@ class SetupScreen:
     def _draw_cockpit_config(self, layout, validation):
         panel = layout.panels["config"]
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
-        x = panel.x + self.game.layout.gap + 8
         config_title = self.tr("training_configure", mission=self._mission_label(self.kind))
         self._cockpit_heading(panel, config_title, max(15, self.game.layout.font_normal - 1))
-        if self.kind == TrainingKind.DECK_BUILDER and layout.mode == "wide":
-            self.game.draw_text_left(
-                self.tr("training_neat_builder_note"),
-                self.game.layout.font_caption,
-                x,
-                panel.y + 43,
-                self.game.palette.muted,
-                panel.width - self.game.layout.gap * 2,
-            )
         labels = [self._preset_display_label(preset.label) for preset in presets_for(self.kind)] + [self.tr("training_custom")]
         active = self.cockpit.draft.preset_index
         for index, label in enumerate(labels):
@@ -774,6 +754,9 @@ class SetupScreen:
             )
         for key in self.cockpit.field_keys:
             self._draw_setup_field(key, validation)
+        if self.kind == TrainingKind.MATCHUP_EVALUATION:
+            checkpoints = " · ".join(map(str, self.cockpit.checkpoints())) or self.tr("training_available")
+            self._draw_read_only_field("checkpoint_display", self.tr("training_winrate_checkpoints"), checkpoints)
 
     def _draw_read_only_field(self, key, label, value):
         rect = self.setup_layout.controls.get(key)
@@ -785,71 +768,69 @@ class SetupScreen:
         self._draw_field_label(rect, label, self.game.palette.muted)
         self.game.draw_text_left(str(value), max(13, self.game.layout.font_normal - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.text, rect.width - 20)
 
-    def _draw_cockpit_evidence(self, layout, validation):
-        panel = layout.panels["evidence"]
-        self._draw_cockpit_panel(panel, accent=self.game.palette.success)
-        x = panel.x + self.game.layout.gap + 8
-        title = (
-            self.tr("training_persistent")
-            if self.kind in COUNTER_KINDS
-            else self.tr("training_matchup_checkpoints")
-            if self.kind == TrainingKind.MATCHUP_EVALUATION
-            else self.tr("training_workload")
+    def _field_help_key(self, key):
+        group = (
+            "counter" if self.kind in COUNTER_KINDS
+            else "matchup" if self.kind == TrainingKind.MATCHUP_EVALUATION
+            else "evolution"
         )
-        stack = self._cockpit_heading(panel, title, max(15, self.game.layout.font_normal - 1))
-        workload = training_workload(validation.request, self.game.language) if validation.request else None
-        if self.kind in COUNTER_KINDS:
-            if layout.mode == "wide":
-                self._draw_setup_field("evaluation_games", validation)
-            self._draw_read_only_field(
-                "persistence_display",
-                self.tr("training_controller_memory"),
-                self.tr("training_persists"),
-            )
-            self._draw_read_only_field(
-                "counter_pool",
-                self.tr("training_counter_population"),
-                (
-                    self.tr("training_direct_compositions")
-                    if self.kind == TrainingKind.COUNTER_V2
-                    else self.tr("training_neat_decks")
-                ),
-            )
-            if workload:
-                y = panel.bottom - max(42, self.game.layout.target_height)
-                self.game.draw_text_left(workload.headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
-        elif self.kind == TrainingKind.MATCHUP_EVALUATION:
-            if layout.mode == "wide":
-                self._draw_setup_field("evaluation_games", validation)
-            checkpoints = " · ".join(map(str, self.cockpit.checkpoints())) or self.tr("training_available")
-            self._draw_read_only_field("checkpoint_display", self.tr("training_winrate_checkpoints"), checkpoints)
-            deck_status = self.tr("training_decks_selected") if self.deck_ids and not {"deck_id", "opponent_deck_id"} & validation.errors.keys() else self.tr("training_decks_incomplete")
-            self._draw_read_only_field("deck_status", self.tr("training_matchup"), deck_status)
-            if workload:
-                y = panel.bottom - max(42, self.game.layout.target_height)
-                self.game.draw_text_left(workload.headline, max(12, self.game.layout.font_small - 1), x, y, self.game.palette.accent, panel.width - 30)
-        else:
-            if workload:
-                stack.line(workload.headline, max(15, self.game.layout.font_normal - 1), self.game.palette.accent)
-                for detail in workload.details[:3]:
-                    stack.line(detail, self.game.layout.font_caption, self.game.palette.muted)
-            else:
-                stack.line(self.tr("training_workload_invalid"), self.game.layout.font_small, self.game.palette.danger)
+        return FIELD_HELP.get((key, group)) or FIELD_HELP.get((key, None))
+
+    def _population_values(self):
+        """Decks per generation, named after the setting it comes from."""
+        if self.kind in {TrainingKind.PLAYER_DECK, TrainingKind.DECK_BUILDER}:
+            return {"population": self.tr("setup_population_neat", count=default_values("builder")["NEAT.pop_size"])}
+        return {"population": self.tr("setup_population_sde", count=CompositionEvolutionSettings().population_size)}
+
+    def _draw_cockpit_help(self, layout):
+        """Explain the selected field; any other selection explains the training type."""
+        panel = layout.panels["help"]
+        self._draw_cockpit_panel(panel, accent=self.game.palette.info)
+        metrics = self.game.layout
+        key = self.setup_focus_key
+        help_key = self._field_help_key(key)
+        title = self._setup_field_label(key) if help_key else self._mission_label(self.kind)
+        stack = self._cockpit_heading(panel, title, max(15, metrics.font_normal - 1))
+        stack.space(metrics.gap // 2)
+        size = max(13, metrics.font_small)
+        text = self.tr(help_key or MISSION_HELP[self.kind], **self._population_values())
+        room = panel.bottom - metrics.gap - stack.y
+        stack.wrapped(text, size, self.game.palette.text, max_lines=max(1, room // self.game.text_height(size)))
+
+    def _draw_read_only_field(self, key, label, value):
+        rect = self.setup_layout.controls.get(key)
+        if rect is None or not self._setup_control_visible(rect):
+            return
+        pg_rect = pg.Rect(rect.x, rect.y, rect.width, rect.height)
+        pg.draw.rect(self.game.display, self.game.palette.panel_alt, pg_rect, border_radius=RADIUS_SM)
+        pg.draw.rect(self.game.display, self.game.palette.border, pg_rect, BORDER_HAIRLINE, border_radius=RADIUS_SM)
+        self._draw_field_label(rect, label, self.game.palette.muted)
+        self.game.draw_text_left(str(value), max(13, self.game.layout.font_normal - 3), rect.x + 10, rect.y + rect.height // 2, self.game.palette.text, rect.width - 20)
 
     def _draw_cockpit_summary(self, layout, validation):
+        """What the run is and what it will cost; the settings themselves are on screen already."""
         panel = layout.panels["summary"]
         metrics = self.game.layout
         palette = self.game.palette
         self._draw_cockpit_panel(panel, accent=palette.accent)
         stack = self._cockpit_heading(panel, self.tr("training_run_summary"), max(15, metrics.font_normal - 1))
         stack.space()
-        for label, value in self._summary_rows(validation.request):
-            shown_value = str(value or self.tr("training_available"))
-            label_size = self._fitted_text_size(label, metrics.font_caption, stack.width, minimum=6)
-            value_size = self._fitted_text_size(shown_value, max(12, metrics.font_normal - 3), stack.width, minimum=7)
-            stack.line(label, label_size, palette.muted)
-            stack.line(shown_value, value_size, palette.text)
+        for label, value in (
+            (self.tr("training_mission"), self._mission_label(self.kind)),
+            (self.tr("training_preset"), self._preset_display_label(self.cockpit.preset_label)),
+        ):
+            stack.line(label.upper(), metrics.font_caption, palette.muted)
+            stack.line(value, self._fitted_text_size(value, max(12, metrics.font_normal - 3), stack.width, minimum=7), palette.text)
             stack.space(metrics.gap // 2)
+        request = validation.request and replace(validation.request, neat_config_overrides=self.advanced_overrides.get(self.kind, {}))
+        workload = training_workload(request, self.game.language) if request else None
+        if workload:
+            stack.space(metrics.gap // 2)
+            stack.wrapped(workload.headline, max(14, metrics.font_normal - 2), palette.accent, max_lines=3)
+            stack.space(metrics.gap // 2)
+            for detail in workload.details:
+                stack.wrapped(detail, metrics.font_caption, palette.muted, max_lines=3)
+                stack.space(metrics.gap // 3)
         ready = validation.valid and self.setup_edit_key is None
         status_text = (
             self.tr("training_ready_review_upper")
@@ -858,9 +839,10 @@ class SetupScreen:
             if validation.valid
             else self.tr("training_fix_settings", count=len(validation.errors))
         )
+        stack.space(metrics.gap // 2)
         stack.line(status_text, metrics.font_caption, palette.success if ready else palette.danger)
         if validation.errors:
-            stack.line(next(iter(validation.errors.values())), metrics.font_caption, palette.muted)
+            stack.wrapped(next(iter(validation.errors.values())), metrics.font_caption, palette.muted, max_lines=2)
 
     def _draw_cockpit_actions(self, layout, validation):
         if layout.mode == "compact":
@@ -899,7 +881,7 @@ class SetupScreen:
             self.game.display.set_clip(pg.Rect(layout.viewport.x, layout.viewport.y, layout.viewport.width, layout.viewport.height))
         self._draw_cockpit_rail(layout)
         self._draw_cockpit_config(layout, validation)
-        self._draw_cockpit_evidence(layout, validation)
+        self._draw_cockpit_help(layout)
         self._draw_cockpit_summary(layout, validation)
         if layout.mode == "compact":
             self._draw_cockpit_actions(layout, validation)
