@@ -416,34 +416,6 @@ class PygameServiceTests(unittest.TestCase):
 
         self.assertTrue(game.DETAIL_KEY)
 
-    def test_training_about_guide_covers_every_configurable_setting(self):
-        headings = {
-            heading
-            for _title, _subtitle, entries in EnglishLanguage.training_about_pages
-            for heading, _description in entries
-        }
-        self.assertTrue(
-            {
-                "Training type",
-                "Run label",
-                "Deck",
-                "Deck A and Deck B",
-                "Counter generations",
-                "Controller generations",
-                "Workers",
-                "Games per counter",
-                "Games per checkpoint",
-                "Seeds",
-                "Outer generations",
-                "Inner generations",
-                "Rival decks per generation",
-                "Evaluator workers",
-                "Validation seed pairs",
-            }.issubset(headings)
-        )
-        self.assertIn("Balanced counter lab", headings)
-        self.assertIn("Arena sections", headings)
-
     def test_training_presets_and_workload_expose_real_checkpoint_cost(self):
         balanced = PLAYER_PRESETS[1]
         request = TrainingRequest(

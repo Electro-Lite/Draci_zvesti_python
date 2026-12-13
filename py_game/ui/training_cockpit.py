@@ -545,8 +545,6 @@ def _wide_layout(metrics, kind, header, body, gap):
     bottom_y -= target + 8
     controls["runs"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
     bottom_y -= target + 8
-    controls["about"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
-    bottom_y -= target + 8
     controls["advanced"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
 
     inner = config.inset(pad)
@@ -708,11 +706,10 @@ def _compact_layout(metrics, kind, header, body, gap, scroll):
     actions = RectSpec(body.x, logical_y, content_width, action_height)
     panels["actions"] = actions
     action_inner = actions.inset(gap)
-    advanced, about, back, runs = _columns(
-        action_inner, (1, 1, 1, 1), max(4, gap // 2)
+    advanced, back, runs = _columns(
+        action_inner, (1, 1, 1), max(4, gap // 2)
     )
     controls["advanced"] = advanced
-    controls["about"] = about
     controls["runs"] = runs
     controls["back"] = back
     logical_y = actions.bottom

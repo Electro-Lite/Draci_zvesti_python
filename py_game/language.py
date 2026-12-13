@@ -179,7 +179,6 @@ class EnglishLanguage(Language):
     training_choose_mission = "Choose a mission"
     training_mission = "Mission"
     training_neat_config = "NEAT config"
-    training_guide = "Training guide"
     training_run_library = "Open run library"
     training_back_menu = "Back to menu"
     training_custom = "Custom"
@@ -252,7 +251,6 @@ class EnglishLanguage(Language):
     training_delete_selected = "Delete selected"
     training_page = "Page {current}/{total}"
     training_run_details = "Run details"
-    training_about_title = "About AI Training"
     training_previous = "Previous"
     training_next = "Next"
     training_defaults = "Defaults"
@@ -315,97 +313,6 @@ class EnglishLanguage(Language):
     evolution_matchups = "Matchups"
     evolution_composition = "Cards"
     evolution_research = "Notes"
-    training_about_pages = (
-        (
-            "Evolve counter v1",
-            "The original NEAT deck builder searches for counters",
-            (
-                ("Training type", "Choose Evolve deck v1 for the historical NEAT builder or Evolve counter v2 for direct composition evolution."),
-                ("Outer optimizer", "A NEAT deck-builder network constructs every counter candidate card by card."),
-                ("Run label", "Defaults to mission_preset_YYMMDD-HH_deck_run-ID and remains editable."),
-                ("Deck", "Your selected deck stays fixed while a population evolves decks designed to counter it."),
-                ("Counter generations", "How many generations of counter-deck candidates survive, mutate, and improve."),
-                ("Controller generations", "Both sides keep the same evolving controller populations across every counter generation; progress is not reset between opponents."),
-                ("Games per counter", "Use at least 1,000 seat-balanced games for a comparison run. Smaller diagnostics remain exploratory."),
-                ("Card pool", "Maximum card level excludes every stronger card; banned cards are removed from all generated counter decks."),
-                ("Results", "Overall deck win rate aggregates the final counter population; Top counter is the opponent deck with the highest win rate against your deck."),
-            ),
-        ),
-        (
-            "Evolve counter v2",
-            "Evolve legal counter-deck compositions directly",
-            (
-                ("Outer optimizer", "Direct card mutation, crossover, elitism, tournament selection, and random injection replace the NEAT deck builder."),
-                ("Deck", "Your selected deck remains fixed; only the opposing deck population evolves."),
-                ("Persistent players", "The same subject and counter controller populations continue learning across every counter generation."),
-                ("Composition safety", "Every candidate is a unique legal 10-12 card multiset that respects normal and legendary copy limits."),
-                ("Card pool", "Maximum card level and the paginated banned-card selector constrain initialization, crossover, and mutation."),
-                ("Games per counter", "Use at least 1,000 seat-balanced games for comparison; smaller samples remain exploratory."),
-                ("Advanced configuration", "V2 uses NEAT only for controller/evaluator learning, so no deck-builder NEAT tab is shown."),
-            ),
-        ),
-        (
-            "Matchup evaluation",
-            "Coevolve players for two fixed decks",
-            (
-                ("Deck A and Deck B", "The two fixed decks whose controllers learn directly against each other."),
-                ("Controller generations", "Both player populations evolve together; checkpoint results show how the matchup changes as play improves."),
-                ("Games per checkpoint", "Use at least 1,000 seat-balanced holdout games for comparison; smaller checkpoints remain exploratory."),
-                ("What it answers", "Use this when you want a direct deck-vs-deck win-rate curve rather than new deck construction."),
-                ("Workers", "Parallel match processes; 4 is gentle, 8 balanced, and 12 suits a capable machine."),
-            ),
-        ),
-        (
-            "Deck evolution v1",
-            "The original NEAT network learns how to construct candidate decks",
-            (
-                ("Outer optimizer", "A NEAT deck-builder network chooses cards sequentially. Its network genome is selected through the fitness of the deck it constructs."),
-                ("Best use", "Keep v1 for historical comparison and experiments about reusable deck-building policies."),
-                ("Tradeoff", "Network mutations affect deck construction indirectly and equivalent compositions may be represented by different builder genomes."),
-                ("Advanced groups", "V1 exposes separate Deck builder and Controller / evaluator NEAT configurations."),
-                ("Card pool", "Maximum card level and banned cards constrain every deck emitted by the NEAT builder."),
-            ),
-        ),
-        (
-            "Deck evolution v2",
-            "Evolve a broad population of deck compositions without one fixed target",
-            (
-                ("Seeds", "One seed iterates quickly; four seeds give stronger, more reproducible evidence."),
-                ("Outer generations", "Direct composition-evolution cycles; use 1 while tuning and 10 for an initial study."),
-                ("Inner generations", "Controller training per candidate deck; 50 is the recommended balance."),
-                ("Rival decks per generation", "How many distinct evolved decks each composition faces. More rivals reduce schedule luck but cost more; the value must be even so seats stay balanced."),
-                ("Evaluator workers", "Parallel inner matches; choose 8 normally or 12 with ample CPU and RAM."),
-                ("Validation seed pairs", "Unseen seat-balanced checks against overfitting; keep 20 for reported results."),
-                ("Evolution v2", "Decks are now evolved directly with legal card mutation, crossover, elitism, and strict composition uniqueness. NEAT is used only to train players."),
-                ("Card pool", "Maximum card level and banned cards constrain the initial population and every later mutation or crossover."),
-                ("Pause and resume", "After the first outer generation, pause rolls back unfinished work to the latest checkpoint. Resume works after closing the game or restarting the OS."),
-            ),
-        ),
-        (
-            "Recommended missions",
-            "Choose the cost and confidence level you actually need",
-            (
-                ("Quick smoke test", "10 player generations, 4 workers, 100 evaluation games; exploratory pipeline check."),
-                ("Balanced counter lab", "5 counter generations, 40 persistent controller generations, and 1,000 games per candidate."),
-                ("Balanced matchup", "40 generations, 8 workers, and 1,000 seat-balanced games per checkpoint."),
-                ("Deck-builder rehearsal", "1 outer generation, 50 inner, 12 matches, one seed; catch setup issues."),
-                ("Final deck study", "10 outer, 65 inner, 12 matches, four seeds, 20 holdouts; expect a long run."),
-                ("Arena sections", "Overview shows live operation; Learning, Evaluation, and Conclusions explain results."),
-            ),
-        ),
-        (
-            "NEAT config",
-            "Tune evolution only when the mission-level controls are not enough",
-            (
-                ("Configuration groups", "Deck evolution v1 exposes deck-builder and controller/evaluator networks. Evolve counter v2, Deck evolution v2, and matchup evaluation use NEAT only for controller/evaluator training."),
-                ("Pagination", "Each page contains eight parameters. Switch network groups with the tabs and pages with Left/Right or the page buttons."),
-                ("Named configurations", "Save a complete mission-specific setup under a name and load it into future runs. Applying a named setup does not alter the project defaults."),
-                ("Private job copies", "Every run receives its own validated config files in the run artifact directory, so later edits cannot change an active or historical run."),
-                ("Locked dimensions", "Input and output counts are visible but locked because the game-state encoder and legal-action decoder require exact dimensions."),
-                ("Safe experimentation", "Change one family of parameters at a time, save a baseline, and compare multiple seeded runs before drawing conclusions."),
-            ),
-        ),
-    )
 
     match_you = "You"
     match_rival = "Rival"
@@ -639,7 +546,6 @@ class EnglishLanguage(Language):
     training_finish_editing = "FINISH EDITING"
     training_fix_settings = "FIX {count} SETTINGS"
     training_advanced_short = "Advanced"
-    training_guide_short = "Guide"
     training_runs_short = "Runs"
     training_select_deck_a = "Select Deck A"
     training_select_deck_b = "Select Deck B"
@@ -1144,7 +1050,6 @@ class CzechLanguage(EnglishLanguage):
     training_choose_mission = "Vyberte úlohu"
     training_mission = "Úloha"
     training_neat_config = "Nastavení NEAT"
-    training_guide = "Průvodce trénováním"
     training_run_library = "Knihovna běhů"
     training_back_menu = "Zpět do nabídky"
     training_custom = "Vlastní"
@@ -1217,7 +1122,6 @@ class CzechLanguage(EnglishLanguage):
     training_delete_selected = "Smazat vybraný"
     training_page = "Strana {current}/{total}"
     training_run_details = "Podrobnosti běhu"
-    training_about_title = "O trénování AI"
     training_previous = "Předchozí"
     training_next = "Další"
     training_defaults = "Výchozí"
@@ -1280,97 +1184,6 @@ class CzechLanguage(EnglishLanguage):
     evolution_matchups = "Souboje"
     evolution_composition = "Karty"
     evolution_research = "Poznámky"
-    training_about_pages = (
-        (
-            "Vývoj protibalíčku v1",
-            "Původní sestavovač balíčků NEAT hledá protibalíčky",
-            (
-                ("Typ trénování", "Zvolte Vývoj balíčků v1 pro historický sestavovač NEAT nebo Vývoj protibalíčku v2 pro přímý vývoj složení balíčku."),
-                ("Vnější optimalizátor", "Neuronová síť NEAT sestavuje každého kandidáta na protibalíček kartu po kartě."),
-                ("Název běhu", "Výchozí tvar je mission_preset_YYMMDD-HH_deck_run-ID a lze jej upravit."),
-                ("Balíček", "Vybraný balíček zůstává pevný a populace vyvíjí balíčky určené proti němu."),
-                ("Generace protibalíčků", "Kolik generací kandidátů na protibalíček přežívá, mutuje a zlepšuje se."),
-                ("Generace ovladačů", "Obě strany si ponechávají tytéž vyvíjené populace ovladačů přes všechny generace protibalíčků; postup se mezi soupeři neresetuje."),
-                ("Hry na protibalíček", "Pro srovnávací běh použijte alespoň 1 000 her s vyváženými stranami. Menší diagnostické běhy zůstávají jen orientační."),
-                ("Sada karet", "Nejvyšší úroveň karty vyloučí všechny silnější karty; zakázané karty se odstraní ze všech vygenerovaných protibalíčků."),
-                ("Výsledky", "Celková úspěšnost balíčku shrnuje konečnou populaci protibalíčků; nejlepší protibalíček je soupeřův balíček s nejvyšší úspěšností proti vašemu."),
-            ),
-        ),
-        (
-            "Vývoj protibalíčku v2",
-            "Přímý vývoj platných složení protibalíčků",
-            (
-                ("Vnější optimalizátor", "Přímá mutace karet, křížení, elitismus, turnajový výběr a náhodné doplňování nahrazují sestavovač balíčků NEAT."),
-                ("Balíček", "Vybraný balíček zůstává pevný; vyvíjí se jen populace soupeřových balíčků."),
-                ("Trvalí hráči", "Stejné populace ovladačů testovaného balíčku i protibalíčků se dál učí přes všechny generace protibalíčků."),
-                ("Bezpečnost složení", "Každý kandidát je jedinečné platné složení o 10–12 kartách, které dodržuje limity kopií pro běžné i legendární karty."),
-                ("Sada karet", "Nejvyšší úroveň karty a stránkovaný výběr zakázaných karet omezují počáteční populaci, křížení i mutaci."),
-                ("Hry na protibalíček", "Pro srovnání použijte alespoň 1 000 her s vyváženými stranami; menší vzorky zůstávají orientační."),
-                ("Pokročilé nastavení", "Verze v2 používá NEAT jen k učení ovladačů a vyhodnocovače, proto se nezobrazuje karta NEAT sestavovače balíčků."),
-            ),
-        ),
-        (
-            "Vyhodnocení souboje balíčků",
-            "Společný vývoj hráčů pro dva pevné balíčky",
-            (
-                ("Balíček A a balíček B", "Dva pevné balíčky, jejichž ovladače se učí přímo proti sobě."),
-                ("Generace ovladačů", "Obě populace hráčů se vyvíjejí společně; výsledky kontrolních bodů ukazují, jak se souboj mění s tím, jak se hra zlepšuje."),
-                ("Hry na kontrolní bod", "Pro srovnání použijte alespoň 1 000 kontrolních her s vyváženými stranami; menší kontrolní body zůstávají orientační."),
-                ("Na co odpovídá", "Použijte, když chcete přímou křivku úspěšnosti balíček proti balíčku, ne sestavování nových balíčků."),
-                ("Pracovní procesy", "Souběžné zápasové procesy; 4 je šetrné, 8 vyvážené a 12 se hodí pro výkonný počítač."),
-            ),
-        ),
-        (
-            "Vývoj balíčků v1",
-            "Původní síť NEAT se učí sestavovat kandidátské balíčky",
-            (
-                ("Vnější optimalizátor", "Síť NEAT sestavovače vybírá karty postupně. Její genom se vybírá podle úspěšnosti balíčku, který sestaví."),
-                ("Nejlepší využití", "Verzi v1 ponechte pro historické srovnání a pokusy s opakovaně použitelnými strategiemi sestavování balíčků."),
-                ("Kompromis", "Mutace sítě ovlivňují sestavení balíčku nepřímo a stejné složení mohou představovat různé genomy sestavovače."),
-                ("Pokročilé skupiny", "Verze v1 nabízí samostatné konfigurace NEAT pro sestavovač balíčků a pro ovladač / vyhodnocovač."),
-                ("Sada karet", "Nejvyšší úroveň karty a zakázané karty omezují každý balíček, který sestavovač NEAT vytvoří."),
-            ),
-        ),
-        (
-            "Vývoj balíčků v2",
-            "Vývoj široké populace složení balíčků bez jednoho pevného cíle",
-            (
-                ("Seedy", "Jeden seed se iteruje rychle; čtyři seedy dávají silnější a lépe opakovatelné důkazy."),
-                ("Vnější generace", "Cykly přímého vývoje složení; při ladění použijte 1, pro úvodní studii 10."),
-                ("Vnitřní generace", "Trénink ovladačů pro každý kandidátní balíček; 50 je doporučená rovnováha."),
-                ("Soupeřící balíčky na generaci", "Kolika různým vyvinutým balíčkům čelí každé složení. Více soupeřů snižuje vliv štěstí v rozlosování, ale stojí víc; hodnota musí být sudá, aby zůstaly strany vyvážené."),
-                ("Vyhodnocovací procesy", "Souběžné vnitřní zápasy; normálně zvolte 8, při dostatku procesoru a paměti 12."),
-                ("Ověřovací dvojice seedů", "Neviděné kontroly s vyváženými stranami proti přeučení; pro uváděné výsledky ponechte 20."),
-                ("Vývoj v2", "Balíčky se nyní vyvíjejí přímo pomocí platné mutace karet, křížení, elitismu a přísné jedinečnosti složení. NEAT se používá jen k trénování hráčů."),
-                ("Sada karet", "Nejvyšší úroveň karty a zakázané karty omezují počáteční populaci i každou pozdější mutaci či křížení."),
-                ("Pozastavení a pokračování", "Po první vnější generaci pozastavení vrátí nedokončenou práci k poslednímu kontrolnímu bodu. Pokračovat lze i po zavření hry nebo restartu systému."),
-            ),
-        ),
-        (
-            "Doporučené úlohy",
-            "Vyberte náklady a míru jistoty, kterou skutečně potřebujete",
-            (
-                ("Rychlý kouřový test", "10 generací hráčů, 4 procesy, 100 hodnoticích her; orientační kontrola celého řetězce."),
-                ("Vyvážená laboratoř protibalíčků", "5 generací protibalíčků, 40 trvalých generací ovladačů a 1 000 her na kandidáta."),
-                ("Vyvážený souboj", "40 generací, 8 procesů a 1 000 her s vyváženými stranami na kontrolní bod."),
-                ("Zkouška sestavovače balíčků", "1 vnější generace, 50 vnitřních, 12 zápasů, jeden seed; odhalí potíže s nastavením."),
-                ("Závěrečná studie balíčků", "10 vnějších, 65 vnitřních, 12 zápasů, čtyři seedy, 20 kontrolních dvojic; počítejte s dlouhým během."),
-                ("Sekce arény", "Přehled ukazuje živý provoz; sekce Učení, Vyhodnocení a Závěry vysvětlují výsledky."),
-            ),
-        ),
-        (
-            "Nastavení NEAT",
-            "Vývoj ladíte jen tehdy, když ovládací prvky na úrovni úlohy nestačí",
-            (
-                ("Skupiny nastavení", "Vývoj balíčků v1 nabízí sítě sestavovače balíčků a ovladače / vyhodnocovače. Vývoj protibalíčku v2, Vývoj balíčků v2 a vyhodnocení souboje používají NEAT jen k trénování ovladače / vyhodnocovače."),
-                ("Stránkování", "Každá stránka obsahuje osm parametrů. Skupiny sítí přepínáte záložkami a stránky šipkami vlevo / vpravo nebo tlačítky stránek."),
-                ("Pojmenovaná nastavení", "Uložte kompletní nastavení pro konkrétní úlohu pod názvem a načtěte je do dalších běhů. Použití pojmenovaného nastavení nemění výchozí hodnoty projektu."),
-                ("Soukromé kopie běhů", "Každý běh dostane vlastní ověřené konfigurační soubory v adresáři výstupů běhu, takže pozdější úpravy nemohou změnit aktivní ani historický běh."),
-                ("Zamčené rozměry", "Počty vstupů a výstupů jsou vidět, ale zamčené, protože kodér stavu hry a dekodér legálních akcí vyžadují přesné rozměry."),
-                ("Bezpečné experimentování", "Měňte vždy jednu skupinu parametrů, uložte základní nastavení a před vyvozováním závěrů porovnejte více běhů s různými seedy."),
-            ),
-        ),
-    )
 
     match_you = "Vy"
     match_rival = "Soupeř"
@@ -1603,7 +1416,6 @@ class CzechLanguage(EnglishLanguage):
     training_finish_editing = "DOKONČETE ÚPRAVY"
     training_fix_settings = "OPRAVTE NASTAVENÍ: {count}"
     training_advanced_short = "Pokročilé"
-    training_guide_short = "Průvodce"
     training_runs_short = "Běhy"
     training_select_deck_a = "Vyberte balíček A"
     training_select_deck_b = "Vyberte balíček B"

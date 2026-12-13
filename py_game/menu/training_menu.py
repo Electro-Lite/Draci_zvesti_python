@@ -29,7 +29,6 @@ from py_game.training_lifecycle import PARTIAL_RESULT_STATUSES, ResultArtifactSt
 from py_game.menu.training_screens.setup import SetupScreen
 from py_game.menu.training_screens.run_library import RunLibraryScreen
 from py_game.menu.training_screens.advanced import AdvancedConfigScreen
-from py_game.menu.training_screens.guide import GuideScreen
 from py_game.menu.training_screens.dashboard import DashboardScreen
 from py_game.menu.training_screens.pages import DashboardPages
 from py_game.menu.training_screens.counter import CounterScreen
@@ -41,7 +40,7 @@ if TYPE_CHECKING:
     from py_game.game import Game
 
 
-class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScreen, DashboardScreen, DashboardPages, CounterScreen, MatchupScreen, EvolutionScreen, Menu):
+class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, DashboardScreen, DashboardPages, CounterScreen, MatchupScreen, EvolutionScreen, Menu):
     """Professor-facing setup, monitoring, and compact result browser."""
 
     PLAYER_GENERATIONS = [10, 25, 40, 65]
@@ -164,8 +163,6 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         self.adoption_action = 1
         self._insight_results = queue.Queue()
         self._insight_thread = None
-        self.about_page = 0
-        self.about_buttons = []
         self.advanced_overrides = {kind: {} for kind in TrainingKind}
         self.advanced_editor = None
         self.advanced_buttons = []
@@ -680,9 +677,6 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
         if self.view == "setup":
             self._check_setup_input()
             return
-        if self.view == "about":
-            self._check_about_input()
-            return
         if self.view == "dashboard":
             self._check_dashboard_input()
             return
@@ -723,15 +717,6 @@ class TrainingMenu(SetupScreen, RunLibraryScreen, AdvancedConfigScreen, GuideScr
             self._consume_insight_result()
             self._refresh_runs()
             self.begin_frame()
-            if self.view == "about":
-                self.check_input()
-                if not self.run_display:
-                    break
-                if self.view != "about":
-                    continue
-                self.draw_training_about()
-                self.blit_screen()
-                continue
             if self.view == "dashboard":
                 self.check_input()
                 if not self.run_display:

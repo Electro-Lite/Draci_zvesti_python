@@ -73,7 +73,6 @@ class LanguageTests(unittest.TestCase):
             "editor_inspect": "Prohlédnout vybranou kartu",
             "training_title": "Trénování AI",
             "training_runs_title": "Trénovací běhy",
-            "training_about_title": "O trénování AI",
             "training_failed": "Trénování nebylo dokončeno",
             "evolution_completed_evidence": "DOSTUPNÁ DATA BĚHU",
         }

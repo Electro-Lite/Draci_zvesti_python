@@ -68,7 +68,6 @@ class SetupScreen:
         rows = [
             ("Back", "back"),
             ("Run library", "runs"),
-            ("Training guide & recommended use", "about"),
             (f"Mission: {self._mission_label(self.kind)}", "mission"),
             (f"Preset: {self._preset_label()}", "preset"),
         ]
@@ -159,7 +158,6 @@ class SetupScreen:
             "preset_3",
             *fields,
             "advanced",
-            "about",
             "runs",
             "back",
             "launch",
@@ -274,9 +272,6 @@ class SetupScreen:
             self.cockpit.step_integer(key, 1)
         elif key in self.cockpit.field_keys:
             self._begin_setup_edit(key)
-        elif key == "about":
-            self.view = "about"
-            self.about_page = 0
         elif key == "advanced":
             self.advanced_editor = AdvancedNeatEditor(
                 self.kind,
@@ -750,7 +745,6 @@ class SetupScreen:
             self._draw_setup_button(
                 "advanced", self.tr("training_neat_config") + " >", compact=True
             )
-            self._draw_setup_button("about", self.tr("training_guide") + " >", compact=True)
             self._draw_setup_button("back", "< " + self.tr("training_back_menu"), compact=True)
             self._draw_setup_button("runs", self.tr("training_run_library") + " >", compact=True)
 
@@ -874,7 +868,6 @@ class SetupScreen:
             if panel and panel.bottom > layout.viewport.y and panel.y < layout.viewport.bottom:
                 self._draw_cockpit_panel(panel)
                 self._draw_setup_button("advanced", self.tr("training_advanced_short"), compact=True)
-                self._draw_setup_button("about", self.tr("training_guide_short"), compact=True)
                 self._draw_setup_button("runs", self.tr("training_runs_short"), compact=True)
                 self._draw_setup_button("back", self.tr("back"), compact=True)
         launch_enabled = validation.valid and self.setup_edit_key is None and not self.setup_starting
