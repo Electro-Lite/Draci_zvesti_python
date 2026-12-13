@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 
 import neat
 import numpy as np
@@ -15,6 +16,8 @@ from neat_ai.estimator.data import (
 from neat_ai.estimator.estimator import NeatEstimator, make_config
 from neat_ai.estimator.outlook import Outlook
 from neat_ai.estimator.regression import CardStrength
+from py_game.language import CzechLanguage, EnglishLanguage
+from py_game.ui import outlook as outlook_ui
 
 VOCABULARY = ["A_1", "B_1", "C_1"]
 
@@ -139,6 +142,17 @@ class OutlookTests(unittest.TestCase):
         self.assertFalse(empty.available)
         self.assertEqual(empty.win_chances(["A_1"], ["C_1"]), {})
         self.assertEqual(both.win_chances(["Unknown_1"], ["C_1"]), {})
+
+    def test_screen_lines_name_both_sides_in_the_active_language(self):
+        deck = lambda *ids: type("Deck", (), {"cards": [type("Card", (), {"id": i})() for i in ids]})()
+        outlook_ui.load_outlook.cache_clear()
+        with unittest.mock.patch.object(outlook_ui, "load_outlook", return_value=Outlook.load(self._folder())):
+            for language, expected in ((EnglishLanguage(), "Card strengths: Red"), (CzechLanguage(), "Podle síly karet: Red")):
+                game = type("Game", (), {"tr": staticmethod(language.text)})()
+                lines = outlook_ui.outlook_lines(game, deck("A_1"), deck("C_1"), ("Red", "Blue"))
+                self.assertEqual(len(lines), 2)
+                self.assertTrue(lines[0].startswith(expected))
+            self.assertEqual(outlook_ui.outlook_lines(game, None, deck("C_1"), ("Red", "Blue")), [])
 
 
 if __name__ == "__main__":

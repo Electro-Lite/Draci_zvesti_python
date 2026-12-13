@@ -904,6 +904,15 @@ class EnglishLanguage(Language):
     detail_training_id = "Training ID: {value}"
     detail_label = "Label: {value}"
     detail_mission = "Mission: {value}"
+    # Win chance before a match
+    outlook_regression = "Card strengths: {first_name} {first}% · {second_name} {second}%"
+    outlook_neat = "NEAT estimate: {first_name} {first}% · {second_name} {second}%"
+    outlook_label_regression = "Cards"
+    outlook_label_neat = "NEAT"
+    outlook_chance = "{label} {percent}%"
+    outlook_host = "Host"
+    outlook_guest = "Guest"
+
     detail_status = "Status: {status} · started {started}"
     detail_depth = "Depth: {value}"
     detail_progress = "Progress: generation {generation}/{total}"
@@ -1767,6 +1776,15 @@ class CzechLanguage(EnglishLanguage):
     evolution_insufficient_history = "Nedostatečná historie generací"
     evolution_generated_decks = "VYGENEROVANÉ BALÍČKY"
     evolution_filter_all = "všechny generace"
+    # Win chance before a match
+    outlook_regression = "Podle síly karet: {first_name} {first} % · {second_name} {second} %"
+    outlook_neat = "Odhad NEAT: {first_name} {first} % · {second_name} {second} %"
+    outlook_label_regression = "Karty"
+    outlook_label_neat = "NEAT"
+    outlook_chance = "{label} {percent} %"
+    outlook_host = "Hostitel"
+    outlook_guest = "Host"
+
     evolution_filter_generation = "generace {number}"
     evolution_decks_stored = "Uloženo: {count} · {filter} · F mění filtr"
     evolution_unscored = "bez skóre"
