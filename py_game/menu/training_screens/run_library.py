@@ -499,10 +499,7 @@ class RunLibraryScreen:
     def draw_training_runs(self):
         layout, queried, _page_count = self._prepare_run_view()
         self.draw_background()
-        self.draw_title(
-            self.tr("training_runs_title"),
-            self.tr("training_runs_subtitle", count=len(queried)),
-        )
+        self.draw_title(self.tr("training_runs_title"))
         for button in self.run_buttons:
             size = self.game.layout.font_normal
             if button.key.startswith("run:"):

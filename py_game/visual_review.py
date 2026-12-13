@@ -80,10 +80,6 @@ def _main(game, output, size):
     menu.draw_background()
     menu.draw_title(menu.tr("main_title"), menu.tr("main_subtitle"))
     menu.draw_buttons()
-    game.draw_text(
-        menu.tr("navigation_hint"), game.layout.font_small, menu.mid_w,
-        game.DISPLAY_H - game.layout.margin, game.palette.muted,
-    )
     _save(game, output, "main", size)
 
 

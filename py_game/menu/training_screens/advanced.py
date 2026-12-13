@@ -246,7 +246,13 @@ class AdvancedConfigScreen:
                 if event.unicode and event.unicode.isprintable() and len(value) < 120:
                     editor.set_edit_value(value + event.unicode)
                     return
-            return
+            if not self.game.mouse_clicked:
+                return
+            # A click on the field being edited keeps editing; a click anywhere else
+            # commits it and then does what the click would normally do.
+            if any(rect.contains(self.game.mouse_position) and field.key == editor.editing_key for field, rect in self.advanced_field_rects):
+                return
+            editor.finish_edit()
         if self.game.BACK_KEY:
             self._advanced_action("back")
             return
@@ -316,9 +322,7 @@ class AdvancedConfigScreen:
         panel = self._prepare_advanced_layout()
         self.draw_title(
             self.tr("training_neat_config"),
-            f"{self._mission_label(self.kind)} · "
-            f"{self.tr('training_deck_builder') if editor.profile_label == 'Deck builder' else self.tr('training_controller_evaluator') if editor.profile_label == 'Controller / evaluator' else editor.profile_label} · "
-            f"{self.tr('training_page', current=editor.page + 1, total=editor.page_count)}",
+            self.tr("training_page", current=editor.page + 1, total=editor.page_count),
         )
         self._draw_cockpit_panel(panel, accent=self.game.palette.accent)
         font = pg.font.Font(self.game.font_name, self.game.layout.font_caption)
