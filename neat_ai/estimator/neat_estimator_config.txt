@@ -1,0 +1,71 @@
+# Win-rate estimator: two decks in (card copies / 4, deck A then deck B), one win probability out.
+# num_inputs is filled in from the card vocabulary (twice its size) when the config is used.
+[NEAT]
+fitness_criterion     = max
+fitness_threshold     = 9999
+pop_size              = 100
+reset_on_extinction   = True
+no_fitness_termination = False
+
+[DefaultStagnation]
+species_fitness_func = max
+max_stagnation       = 15
+species_elitism      = 2
+
+[DefaultReproduction]
+elitism            = 2
+survival_threshold = 0.25
+min_species_size   = 2
+
+[DefaultGenome]
+single_structural_mutation = False
+structural_mutation_surer  = default
+# Sigmoid everywhere keeps the output a probability.
+activation_default      = sigmoid
+activation_mutate_rate  = 0.0
+activation_options      = sigmoid
+aggregation_default     = sum
+aggregation_mutate_rate = 0.0
+aggregation_options     = sum
+bias_init_mean          = 0.0
+bias_init_stdev         = 1.0
+bias_max_value          = 10.0
+bias_min_value          = -10.0
+bias_mutate_power       = 0.3
+bias_mutate_rate        = 0.5
+bias_replace_rate       = 0.05
+bias_init_type          = gaussian
+compatibility_disjoint_coefficient = 1.0
+compatibility_weight_coefficient   = 0.5
+conn_add_prob           = 0.15
+conn_delete_prob        = 0.10
+enabled_default         = True
+enabled_mutate_rate     = 0.01
+enabled_rate_to_true_add  = 0.0
+enabled_rate_to_false_add = 0.0
+feed_forward            = True
+initial_connection      = full_direct
+node_add_prob           = 0.08
+node_delete_prob        = 0.04
+num_hidden              = 0
+num_inputs              = {inputs}
+num_outputs             = 1
+response_init_mean      = 1.0
+response_init_stdev     = 0.0
+response_max_value      = 12.0
+response_min_value      = 0.0
+response_mutate_power   = 0.0
+response_mutate_rate    = 0.0
+response_replace_rate   = 0.0
+response_init_type      = gaussian
+weight_init_mean        = 0.0
+weight_init_stdev       = 0.5
+weight_max_value        = 10.0
+weight_min_value        = -10.0
+weight_mutate_power     = 0.3
+weight_mutate_rate      = 0.7
+weight_replace_rate     = 0.05
+weight_init_type        = gaussian
+
+[DefaultSpeciesSet]
+compatibility_threshold = 2.6
