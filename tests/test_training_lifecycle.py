@@ -177,14 +177,14 @@ class TrainingLifecycleTests(unittest.TestCase):
         rows = progress_levels(TrainingKind.PLAYER_DECK.value, telemetry)
         self.assertEqual(rows[0][0], "Counter generations")
         self.assertEqual(rows[1][0], "Current candidate validation")
-        self.assertEqual(mission_progress_name(TrainingKind.DECK_BUILDER.value), "Deck evolution v1")
+        self.assertEqual(mission_progress_name(TrainingKind.DECK_BUILDER.value), "Deck evolution NEAT")
         self.assertEqual(
             mission_progress_name(TrainingKind.DECK_POOL_V2.value),
-            "Deck evolution v2",
+            "Deck evolution SDE",
         )
         self.assertEqual(
             mission_result_label(TrainingKind.COUNTER_V2.value),
-            "Counter v2 results",
+            "Counter SDE results",
         )
         self.assertEqual(mission_result_label(TrainingKind.MATCHUP_EVALUATION.value), "Duel results")
 

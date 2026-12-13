@@ -757,7 +757,7 @@ class PygameServiceTests(unittest.TestCase):
             search="run 05",
             sort_field="Name",
             descending=False,
-            filters=RunFilters("Needs attention", "Evolve deck v1"),
+            filters=RunFilters("Needs attention", "Evolve counter NEAT"),
         )
         second_page, page, page_count = paginate_runs(runs, 1)
 
@@ -772,7 +772,7 @@ class PygameServiceTests(unittest.TestCase):
     def test_run_library_searches_names_only_and_supports_extended_filters(self):
         runs = [self._run_summary(index) for index in range(1, 24)]
         filters = RunFilters(
-            mission="Deck evolution v1",
+            mission="Deck evolution NEAT",
             origin="Database history",
             started="Last 7 days",
             generations="25+ generations",

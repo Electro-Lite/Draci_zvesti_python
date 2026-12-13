@@ -103,7 +103,7 @@ def default_run_label(kind: TrainingKind, draft: TrainingDraft) -> str:
         else "custom"
     )
     if kind in COUNTER_KINDS:
-        mission = "counter-v2" if kind == TrainingKind.COUNTER_V2 else "counter-v1"
+        mission = "counter-sde" if kind == TrainingKind.COUNTER_V2 else "counter-neat"
         prefix = f"{mission}_{preset}_{draft.run_stamp}_"
         deck = _run_name_segment(draft.deck_id, "no-deck")
         deck = _bounded_segment(deck, 64 - len(prefix))
@@ -123,9 +123,9 @@ def default_run_label(kind: TrainingKind, draft: TrainingDraft) -> str:
         )
         return f"{prefix}{first}-vs-{second}"
     prefix = (
-        "deck-evolution-v2"
+        "deck-evolution-sde"
         if kind == TrainingKind.DECK_POOL_V2
-        else "deck-evolution-v1"
+        else "deck-evolution-neat"
     )
     return f"{prefix}_{preset}_{draft.run_stamp}"
 

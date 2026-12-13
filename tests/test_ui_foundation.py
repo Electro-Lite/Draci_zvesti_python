@@ -217,13 +217,13 @@ class TrainingCockpitStateTests(unittest.TestCase):
         self._fixed_run_tokens(state)
         self.assertEqual(
             state.value("run_label"),
-            "counter-v1_balanced_260925-14_Blue",
+            "counter-neat_balanced_260925-14_Blue",
         )
 
         state.switch(TrainingKind.COUNTER_V2)
         self.assertEqual(
             state.value("run_label"),
-            "counter-v2_balanced_260925-14_Blue",
+            "counter-sde_balanced_260925-14_Blue",
         )
 
         state.switch(TrainingKind.MATCHUP_EVALUATION)
@@ -235,13 +235,13 @@ class TrainingCockpitStateTests(unittest.TestCase):
         state.switch(TrainingKind.DECK_BUILDER)
         self.assertEqual(
             state.value("run_label"),
-            "deck-evolution-v1_balanced_260925-14",
+            "deck-evolution-neat_balanced_260925-14",
         )
 
         state.switch(TrainingKind.DECK_POOL_V2)
         self.assertEqual(
             state.value("run_label"),
-            "deck-evolution-v2_balanced_260925-14",
+            "deck-evolution-sde_balanced_260925-14",
         )
 
     def test_automatic_run_name_tracks_configuration_until_user_renames_it(self):
@@ -251,7 +251,7 @@ class TrainingCockpitStateTests(unittest.TestCase):
         state.apply_preset(0)
         self.assertEqual(
             state.value("run_label"),
-            "counter-v1_quick_260925-14_Queen",
+            "counter-neat_quick_260925-14_Queen",
         )
 
         state.set_value("run_label", "queen-counter-baseline")

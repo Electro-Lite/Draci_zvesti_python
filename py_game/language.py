@@ -170,11 +170,11 @@ class EnglishLanguage(Language):
     editor_remove_cards = "Remove {count} card(s)"
     editor_ready = "Ready to play"
 
-    mission_counter_v1 = "Evolve counter v1"
-    mission_counter_v2 = "Evolve counter v2"
+    mission_counter_v1 = "Counter evolution (NEAT)"
+    mission_counter_v2 = "Counter evolution (SDE)"
     mission_matchup = "Evaluate a matchup"
-    mission_deck_v1 = "Deck evolution v1"
-    mission_deck_v2 = "Deck evolution v2"
+    mission_deck_v1 = "Deck evolution (NEAT)"
+    mission_deck_v2 = "Deck evolution (SDE)"
     training_title = "AI training"
     training_choose_mission = "Choose a mission"
     training_mission = "Mission"
@@ -647,8 +647,8 @@ class EnglishLanguage(Language):
     training_card_pool = "Card pool"
     training_persistent_controller_generations = "Persistent controller generations"
     training_counter_optimizer = "Counter optimizer"
-    training_optimizer_direct_v2 = "Direct composition GA v2"
-    training_optimizer_neat_v1 = "NEAT deck builder v1"
+    training_optimizer_direct_v2 = "SDE (simple deck evolution)"
+    training_optimizer_neat_v1 = "NEAT deck builder"
     training_checkpoints = "Checkpoints"
     training_generations = "Generations"
     training_engine = "Engine"
@@ -1135,11 +1135,11 @@ class CzechLanguage(EnglishLanguage):
     editor_remove_cards = "Odeberte karty: {count}"
     editor_ready = "Připraveno ke hře"
 
-    mission_counter_v1 = "Vývoj protibalíčku v1"
-    mission_counter_v2 = "Vývoj protibalíčku v2"
+    mission_counter_v1 = "Vývoj protibalíčku (NEAT)"
+    mission_counter_v2 = "Vývoj protibalíčku (SDE)"
     mission_matchup = "Vyhodnotit souboj balíčků"
-    mission_deck_v1 = "Vývoj balíčků v1"
-    mission_deck_v2 = "Vývoj balíčků v2"
+    mission_deck_v1 = "Vývoj balíčků (NEAT)"
+    mission_deck_v2 = "Vývoj balíčků (SDE)"
     training_title = "Trénování AI"
     training_choose_mission = "Vyberte úlohu"
     training_mission = "Úloha"
@@ -1611,8 +1611,8 @@ class CzechLanguage(EnglishLanguage):
     training_card_pool = "Sada karet"
     training_persistent_controller_generations = "Trvalé generace ovladačů"
     training_counter_optimizer = "Optimalizátor protibalíčků"
-    training_optimizer_direct_v2 = "Přímý genetický algoritmus složení v2"
-    training_optimizer_neat_v1 = "Sestavovač balíčků NEAT v1"
+    training_optimizer_direct_v2 = "SDE (jednoduchý vývoj balíčků)"
+    training_optimizer_neat_v1 = "Sestavovač balíčků NEAT"
     training_checkpoints = "Kontrolní body"
     training_generations = "Generace"
     training_engine = "Mechanismus"
@@ -2054,12 +2054,11 @@ class CzechLanguage(EnglishLanguage):
         "Unknown training mission": "Neznámá trénovací úloha",
         "Matchup values are generation-local relative fitness scores, not win rates.": "Hodnoty soubojů jsou relativní skóre fitness v rámci generace, ne úspěšnosti.",
         "A fixed benchmark was not recorded; deeper controller analysis belongs in the run notebook or raw SQL.": "Pevný srovnávací test nebyl zaznamenán; hlubší analýza ovladačů patří do notebooku běhu nebo do surového SQL.",
-        "Counter results": "Výsledky protibalíčků",
-        "Counter v1 results": "Výsledky protibalíčků v1",
-        "Counter v2 results": "Výsledky protibalíčků v2",
+        "Counter NEAT results": "Výsledky protibalíčků (NEAT)",
+        "Counter SDE results": "Výsledky protibalíčků (SDE)",
         "Duel results": "Výsledky souboje",
-        "Evolution results": "Výsledky vývoje",
-        "Evolution v2 results": "Výsledky vývoje v2",
+        "Evolution NEAT results": "Výsledky vývoje (NEAT)",
+        "Evolution SDE results": "Výsledky vývoje (SDE)",
         "results": "výsledky",
         "Missing or invalid W / D / L data": "Chybí nebo jsou neplatná data V / R / P",
         "No evaluation games were recorded": "Nebyly zaznamenány žádné hodnoticí hry",
@@ -2100,11 +2099,11 @@ class CzechLanguage(EnglishLanguage):
         "Completed": "Dokončené",
         "Needs attention": "Vyžaduje pozornost",
         "All missions": "Všechny úlohy",
-        "Evolve deck v1": "Vývoj protibalíčku v1",
-        "Evolve counter v2": "Vývoj protibalíčku v2",
+        "Evolve counter NEAT": "Vývoj protibalíčku (NEAT)",
+        "Evolve counter SDE": "Vývoj protibalíčku (SDE)",
         "Matchup evaluation": "Vyhodnocení souboje balíčků",
-        "Deck evolution v1": "Vývoj balíčků v1",
-        "Deck evolution v2": "Vývoj balíčků v2",
+        "Deck evolution NEAT": "Vývoj balíčků (NEAT)",
+        "Deck evolution SDE": "Vývoj balíčků (SDE)",
         "All origins": "Všechny zdroje",
         "UI-launched runs": "Běhy spuštěné z aplikace",
         "Database history": "Historie z databáze",
