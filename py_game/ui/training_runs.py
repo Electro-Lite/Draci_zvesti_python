@@ -19,11 +19,11 @@ SORT_FIELDS = ("Date", "Name", "Status", "Mission")
 STATUS_FILTERS = ("All statuses", "Running", "Completed", "Needs attention")
 MISSION_FILTERS = (
     "All missions",
-    "Evolve deck v1",
-    "Evolve counter v2",
+    "Evolve counter NEAT",
+    "Evolve counter SDE",
     "Matchup evaluation",
-    "Deck evolution v1",
-    "Deck evolution v2",
+    "Deck evolution NEAT",
+    "Deck evolution SDE",
 )
 ORIGIN_FILTERS = ("All origins", "UI-launched runs", "Database history")
 STARTED_FILTERS = ("Any time", "Last 24 hours", "Last 7 days", "Last 30 days")
@@ -84,15 +84,15 @@ def run_kind(item: RunItem) -> str:
 
 def run_mission(item: RunItem) -> str:
     return (
-        "Evolve deck v1"
+        "Evolve counter NEAT"
         if run_kind(item) == TrainingKind.PLAYER_DECK.value
-        else "Evolve counter v2"
+        else "Evolve counter SDE"
         if run_kind(item) == TrainingKind.COUNTER_V2.value
         else "Matchup evaluation"
         if run_kind(item) == TrainingKind.MATCHUP_EVALUATION.value
-        else "Deck evolution v1"
+        else "Deck evolution NEAT"
         if run_kind(item) == TrainingKind.DECK_BUILDER.value
-        else "Deck evolution v2"
+        else "Deck evolution SDE"
         if run_kind(item) == TrainingKind.DECK_POOL_V2.value
         else "AI training"
     )

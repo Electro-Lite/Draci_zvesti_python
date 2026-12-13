@@ -16,6 +16,7 @@ from py_game.menu.base_menu import Menu
 from py_game.ui.deck_preview import draw_deck_strip
 from py_game.ui.form import FormRow, draw_form, hit_part, place_rows
 from py_game.ui.layout import RectSpec
+from py_game.ui.outlook import draw_corner_chances, line_height, outlook_chances
 from py_game.ui.widgets import Button
 from utils.database_utils import DBUtil
 
@@ -53,6 +54,7 @@ class BasicPlayMenu(Menu):
         self.deck_ids = [deck_id for deck_id, _name in self.deck_options]
         self.decks = {1: None, 2: None}
         self.panels = {}
+        self.outlook = []
         self.message = ""
         self.message_color = self.game.WHITE
 
@@ -97,6 +99,7 @@ class BasicPlayMenu(Menu):
         deck_id = self.p1_deck_id if player_number == 1 else self.p2_deck_id
         deck = DBUtil().load_deck(deck_id) if deck_id else None
         self.decks[player_number] = deck
+        self.outlook = outlook_chances(self.decks[1], self.decks[2])
         self.artifacts[player_number] = (
             discover_player_artifacts(deck) if deck is not None else []
         )
@@ -301,6 +304,8 @@ class BasicPlayMenu(Menu):
             self.panels[number] = {
                 "rect": panel,
                 "heading": (inner.x + metrics.gap // 2, inner.y + heading // 2),
+                # top right corner, beside the heading: both win chances of this player
+                "chance_corner": (inner.right - metrics.gap // 2, inner.y + max(0, (heading - line_height(metrics) * 2) // 2)),
                 "rows": place_rows(self._player_rows(number), rects, metrics, control_ratio=0.62),
                 "strip": RectSpec(inner.x, strip_top, inner.width, max(1, inner.bottom - strip_top)),
             }
@@ -327,6 +332,10 @@ class BasicPlayMenu(Menu):
             states = self.PLAYER_STATES[number]
             selected = next((i for i, placed in enumerate(panel["rows"]) if states[placed.row.key] == self.state), -1)
             draw_form(self.game, panel["rows"], selected)
+            corner = panel["chance_corner"]
+            draw_corner_chances(
+                self.game, [(key, chance if number == 1 else 1 - chance) for key, chance in self.outlook], *corner
+            )
             deck = self.decks[number]
             draw_deck_strip(self.game, panel["strip"], deck, self.tr("select_deck"))
         self.draw_buttons()

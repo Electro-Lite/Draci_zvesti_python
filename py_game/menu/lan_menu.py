@@ -19,6 +19,7 @@ from py_game.network.session import (
     hello_payload,
     parse_join_target,
 )
+from py_game.ui.outlook import draw_outlook, outlook_lines
 from utils.database_utils import DBUtil
 
 if TYPE_CHECKING:
@@ -45,6 +46,8 @@ class LanMenu(Menu):
         self.join_host = self.game.settings.last_join_host
         self.local_ip = discover_local_ip()
         self._match_started = False
+        self._outlook_key = None
+        self._outlook = []
 
     def _valid_deck(self, deck_id: str) -> bool:
         try:
@@ -114,6 +117,18 @@ class LanMenu(Menu):
                 self.tr("lobby_leave"),
             ]
         return [self.tr("lobby_connecting"), self.tr("cancel")]
+
+    def _host_outlook(self):
+        """Win chance of host against guest; only the host has both decks' cards."""
+        guest_deck = self.lobby.guest_deck if self.lobby else None
+        host_id = self.lobby.state.host.deck_id if self.lobby else None
+        key = (host_id, id(guest_deck))
+        if key != self._outlook_key:
+            self._outlook_key = key
+            host_deck = DBUtil().load_deck(host_id) if host_id else None
+            names = (self.tr("outlook_host"), self.tr("outlook_guest"))
+            self._outlook = outlook_lines(self.game, host_deck, guest_deck, names)
+        return self._outlook
 
     def _enabled(self):
         rows = self._rows()
@@ -503,6 +518,8 @@ class LanMenu(Menu):
             self.draw_background()
             self.draw_title(self.tr("lan_title"), self._subtitle())
             self.draw_buttons()
+            if self.mode == "host_lobby":
+                draw_outlook(self.game, self._host_outlook(), self.mid_w, int(self.game.DISPLAY_H * 0.845))
             self.draw_message(self.message, self.message_color)
             self.blit_screen()
         if not self._match_started:

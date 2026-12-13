@@ -103,7 +103,7 @@ def default_run_label(kind: TrainingKind, draft: TrainingDraft) -> str:
         else "custom"
     )
     if kind in COUNTER_KINDS:
-        mission = "counter-v2" if kind == TrainingKind.COUNTER_V2 else "counter-v1"
+        mission = "counter-sde" if kind == TrainingKind.COUNTER_V2 else "counter-neat"
         prefix = f"{mission}_{preset}_{draft.run_stamp}_"
         deck = _run_name_segment(draft.deck_id, "no-deck")
         deck = _bounded_segment(deck, 64 - len(prefix))
@@ -123,9 +123,9 @@ def default_run_label(kind: TrainingKind, draft: TrainingDraft) -> str:
         )
         return f"{prefix}{first}-vs-{second}"
     prefix = (
-        "deck-evolution-v2"
+        "deck-evolution-sde"
         if kind == TrainingKind.DECK_POOL_V2
-        else "deck-evolution-v1"
+        else "deck-evolution-neat"
     )
     return f"{prefix}_{preset}_{draft.run_stamp}"
 
@@ -512,22 +512,17 @@ def _wide_layout(metrics, kind, header, body, gap):
     rail = RectSpec(body.x, body.y, rail_width, body.height)
     center = RectSpec(rail.right + gap, body.y, center_width, body.height)
     summary = RectSpec(center.right + gap, body.y, summary_width, body.height)
-    config_ratio = (
-        70
-        if kind in EVOLUTION_KINDS
-        else 64
-        if kind in COUNTER_KINDS
-        else 59
-    )
-    config_height = max(280, (center.height - gap) * config_ratio // 100)
-    config = RectSpec(center.x, center.y, center.width, config_height)
-    evidence = RectSpec(center.x, config.bottom + gap, center.width, center.bottom - config.bottom - gap)
-    panels = {"rail": rail, "config": config, "evidence": evidence, "summary": summary}
     controls: dict[str, RectSpec] = {}
     target = max(36, min(44, metrics.target_height))
     pad = max(12, gap)
     label_room = round(metrics.font_caption * 1.3) + 2  # space above a field for its caption
     row_pitch = label_room + target + 2
+    # The configuration panel is exactly as tall as its rows; the field help gets the rest.
+    field_rows = 4 if kind in EVOLUTION_KINDS else 3
+    config_height = pad * 2 + 52 + target + 10 + field_rows * row_pitch
+    config = RectSpec(center.x, center.y, center.width, config_height)
+    help_panel = RectSpec(center.x, config.bottom + gap, center.width, center.bottom - config.bottom - gap)
+    panels = {"rail": rail, "config": config, "help": help_panel, "summary": summary}
 
     rail_inner = rail.inset(pad)
     y = rail_inner.y + 52
@@ -544,8 +539,6 @@ def _wide_layout(metrics, kind, header, body, gap):
     controls["back"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
     bottom_y -= target + 8
     controls["runs"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
-    bottom_y -= target + 8
-    controls["about"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
     bottom_y -= target + 8
     controls["advanced"] = RectSpec(rail_inner.x, bottom_y, rail_inner.width, target)
 
@@ -568,13 +561,10 @@ def _wide_layout(metrics, kind, header, body, gap):
         controls["opponent_deck_id"] = RectSpec(opponent.x, opponent.y + label_room, opponent.width, target)
         controls["evaluator_generations"] = RectSpec(generations.x, generations.y + label_room, generations.width, target)
         controls["workers"] = RectSpec(workers.x, workers.y + label_room, workers.width, target)
-
-        evidence_inner = evidence.inset(pad)
-        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_pitch)
-        games, checkpoints, decks = _columns(row, (1, 1, 1), gap)
+        row = RectSpec(inner.x, field_top + row_pitch * 2, inner.width, row_pitch)
+        games, checkpoints = _columns(row, (1, 1), gap)
         controls["evaluation_games"] = RectSpec(games.x, games.y + label_room, games.width, target)
         controls["checkpoint_display"] = RectSpec(checkpoints.x, checkpoints.y + label_room, checkpoints.width, target)
-        controls["deck_status"] = RectSpec(decks.x, decks.y + label_room, decks.width, target)
     elif kind in COUNTER_KINDS:
         row = RectSpec(inner.x, field_top, inner.width, row_pitch)
         left, right = _columns(row, (1, 1), gap)
@@ -586,16 +576,10 @@ def _wide_layout(metrics, kind, header, body, gap):
         controls["evaluator_generations"] = RectSpec(controller.x, controller.y + label_room, controller.width, target)
         controls["workers"] = RectSpec(workers.x, workers.y + label_room, workers.width, target)
         row = RectSpec(inner.x, field_top + row_pitch * 2, inner.width, row_pitch)
-        level, banned = _columns(row, (1, 2), gap)
+        games, level, banned = _columns(row, (1, 1, 2), gap)
+        controls["evaluation_games"] = RectSpec(games.x, games.y + label_room, games.width, target)
         controls["max_card_power"] = RectSpec(level.x, level.y + label_room, level.width, target)
         controls["banned_card_ids"] = RectSpec(banned.x, banned.y + label_room, banned.width, target)
-
-        evidence_inner = evidence.inset(pad)
-        row = RectSpec(evidence_inner.x, evidence_inner.y + 66, evidence_inner.width, row_pitch)
-        games, persistence, pool = _columns(row, (1, 1, 1), gap)
-        controls["evaluation_games"] = RectSpec(games.x, games.y + label_room, games.width, target)
-        controls["persistence_display"] = RectSpec(persistence.x, persistence.y + label_room, persistence.width, target)
-        controls["counter_pool"] = RectSpec(pool.x, pool.y + label_room, pool.width, target)
     else:
         row = RectSpec(inner.x, field_top, inner.width, row_pitch)
         left, right = _columns(row, (1, 1), gap)
@@ -657,7 +641,7 @@ def _compact_layout(metrics, kind, header, body, gap, scroll):
         else MATCHUP_FIELDS
         if kind == TrainingKind.MATCHUP_EVALUATION
         else BUILDER_FIELDS
-    )
+    ) + (1 if kind == TrainingKind.MATCHUP_EVALUATION else 0)  # + the read-only checkpoint row
     config_height = 74 + target * 2 + gap + field_rows * (target + 30) + pad * 2
     config = RectSpec(body.x, logical_y, content_width, config_height)
     panels["config"] = config
@@ -683,24 +667,17 @@ def _compact_layout(metrics, kind, header, body, gap, scroll):
     for key in field_keys:
         controls[key] = RectSpec(inner.x, y + 18, inner.width, target)
         y += target + 30
-    logical_y = config.bottom + gap
-    section_scroll["evidence"] = logical_y - viewport.y
-
-    evidence_height = 190 if kind in EVOLUTION_KINDS else 205
-    evidence = RectSpec(body.x, logical_y, content_width, evidence_height)
-    panels["evidence"] = evidence
     if kind == TrainingKind.MATCHUP_EVALUATION:
-        inner = evidence.inset(pad)
-        controls["checkpoint_display"] = RectSpec(inner.x, inner.y + 66, inner.width, target)
-        controls["deck_status"] = RectSpec(inner.x, inner.y + 66 + target + gap, inner.width, target)
-    elif kind in COUNTER_KINDS:
-        inner = evidence.inset(pad)
-        controls["persistence_display"] = RectSpec(inner.x, inner.y + 66, inner.width, target)
-        controls["counter_pool"] = RectSpec(inner.x, inner.y + 66 + target + gap, inner.width, target)
-    logical_y = evidence.bottom + gap
+        controls["checkpoint_display"] = RectSpec(inner.x, y + 18, inner.width, target)
+    logical_y = config.bottom + gap
+    section_scroll["help"] = logical_y - viewport.y
+
+    help_panel = RectSpec(body.x, logical_y, content_width, 190)
+    panels["help"] = help_panel
+    logical_y = help_panel.bottom + gap
     section_scroll["preflight"] = logical_y - viewport.y
 
-    summary_height = 400 if kind in EVOLUTION_KINDS else 420
+    summary_height = 330
     summary = RectSpec(body.x, logical_y, content_width, summary_height)
     panels["summary"] = summary
     logical_y = summary.bottom + gap
@@ -708,11 +685,10 @@ def _compact_layout(metrics, kind, header, body, gap, scroll):
     actions = RectSpec(body.x, logical_y, content_width, action_height)
     panels["actions"] = actions
     action_inner = actions.inset(gap)
-    advanced, about, back, runs = _columns(
-        action_inner, (1, 1, 1, 1), max(4, gap // 2)
+    advanced, back, runs = _columns(
+        action_inner, (1, 1, 1), max(4, gap // 2)
     )
     controls["advanced"] = advanced
-    controls["about"] = about
     controls["runs"] = runs
     controls["back"] = back
     logical_y = actions.bottom

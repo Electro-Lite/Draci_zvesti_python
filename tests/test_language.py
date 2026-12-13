@@ -73,7 +73,6 @@ class LanguageTests(unittest.TestCase):
             "editor_inspect": "Prohlédnout vybranou kartu",
             "training_title": "Trénování AI",
             "training_runs_title": "Trénovací běhy",
-            "training_about_title": "O trénování AI",
             "training_failed": "Trénování nebylo dokončeno",
             "evolution_completed_evidence": "DOSTUPNÁ DATA BĚHU",
         }
@@ -90,6 +89,14 @@ class LanguageTests(unittest.TestCase):
 
         # The name of the game is the same in both languages.
         self.assertEqual(sorted(texts(EnglishLanguage) - texts(CzechLanguage)), ["main_title"])
+
+    def test_setup_help_exists_for_every_field_and_training_type(self):
+        from py_game.menu.training_screens.setup import FIELD_HELP, MISSION_HELP
+
+        for key in (*FIELD_HELP.values(), *MISSION_HELP.values()):
+            english, czech = EnglishLanguage().text(key), CzechLanguage().text(key)
+            self.assertNotEqual(english, key.replace("_", " ").title(), key)
+            self.assertNotEqual(english, czech, key)
 
     def test_translated_texts_keep_their_placeholders(self):
         for key, english in vars(EnglishLanguage).items():

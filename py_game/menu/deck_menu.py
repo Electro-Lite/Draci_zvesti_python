@@ -452,7 +452,7 @@ class DeckMenu(Menu):
         self.draw_buttons(list(self.controls.values()))
         self.game.draw_text(self.tr("decks_title"), m.font_large, self.game.DISPLAY_W // 2, header.y + header.height // 2, heading=True)
         self._draw_search()
-        self.game.draw_text_left(self.tr("decks_count", count=len(self._filtered_entries())), m.font_small, body.x + m.gap, body.y - m.font_small, self.game.palette.muted)
+        self.game.draw_text_left(self.tr("decks_count", count=len(self._filtered_entries())), m.font_small, body.x + m.gap, body.y - m.font_small, self.game.palette.text)
         self.game.draw_text(self.tr("decks_cards"), m.font_small, body.right - 220, body.y - m.font_small, self.game.palette.muted)
         self._draw_rows()
         if self.message:

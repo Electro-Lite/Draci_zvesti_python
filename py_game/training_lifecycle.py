@@ -112,29 +112,29 @@ def eta_label(telemetry, duration_formatter, language=None) -> str:
 
 def mission_result_label(kind: str) -> str:
     return {
-        "player_deck": "Counter results",
-        "Counter-deck training": "Counter v1 results",
-        "Counter-deck evolution v2": "Counter v2 results",
+        "player_deck": "Counter NEAT results",
+        "Counter-deck training": "Counter NEAT results",
+        "Counter-deck evolution v2": "Counter SDE results",
         "matchup_evaluation": "Duel results",
         "Deck matchup evaluation": "Duel results",
-        "deck_builder": "Evolution results",
-        "Deck builder experiment": "Evolution results",
-        "deck_pool_v2": "Evolution v2 results",
-        "Deck pool evolution v2": "Evolution v2 results",
+        "deck_builder": "Evolution NEAT results",
+        "Deck builder experiment": "Evolution NEAT results",
+        "deck_pool_v2": "Evolution SDE results",
+        "Deck pool evolution v2": "Evolution SDE results",
     }.get(str(kind), "results")
 
 
 def mission_progress_name(kind: str) -> str:
     return {
         "player_deck": "Counter finding",
-        "Counter-deck training": "Counter evolution v1",
-        "Counter-deck evolution v2": "Counter evolution v2",
+        "Counter-deck training": "Counter evolution NEAT",
+        "Counter-deck evolution v2": "Counter evolution SDE",
         "matchup_evaluation": "Matchup evaluation",
         "Deck matchup evaluation": "Matchup evaluation",
-        "deck_builder": "Deck evolution v1",
-        "Deck builder experiment": "Deck evolution v1",
-        "deck_pool_v2": "Deck evolution v2",
-        "Deck pool evolution v2": "Deck evolution v2",
+        "deck_builder": "Deck evolution NEAT",
+        "Deck builder experiment": "Deck evolution NEAT",
+        "deck_pool_v2": "Deck evolution SDE",
+        "Deck pool evolution v2": "Deck evolution SDE",
     }.get(str(kind), "AI training")
 
 

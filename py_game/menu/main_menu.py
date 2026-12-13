@@ -92,13 +92,6 @@ class MainMenu(Menu):
                 self.tr("main_subtitle"),
             )
             self.draw_buttons()
-            self.game.draw_text(
-                self.tr("navigation_hint"),
-                self.game.layout.font_small,
-                self.mid_w,
-                self.game.DISPLAY_H - self.game.layout.margin,
-                self.game.palette.muted,
-            )
             self.blit_screen()
 
     def _credits_dialog(self):

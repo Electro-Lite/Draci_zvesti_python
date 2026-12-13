@@ -80,10 +80,6 @@ def _main(game, output, size):
     menu.draw_background()
     menu.draw_title(menu.tr("main_title"), menu.tr("main_subtitle"))
     menu.draw_buttons()
-    game.draw_text(
-        menu.tr("navigation_hint"), game.layout.font_small, menu.mid_w,
-        game.DISPLAY_H - game.layout.margin, game.palette.muted,
-    )
     _save(game, output, "main", size)
 
 
@@ -981,34 +977,6 @@ def _training_quit_warning(game, output, size):
     _save(game, output, "training-quit-warning", size)
 
 
-def _training_about_page(game, output, size, page, name):
-    menu = TrainingMenu(game)
-    menu.refresh_layout()
-    menu.about_page = page
-    menu.draw_training_about()
-    _save(game, output, name, size)
-
-
-def _training_about_player(game, output, size):
-    _training_about_page(game, output, size, 0, "training-about-counter")
-
-
-def _training_about_matchup(game, output, size):
-    _training_about_page(game, output, size, 1, "training-about-matchup")
-
-
-def _training_about_builder(game, output, size):
-    _training_about_page(game, output, size, 2, "training-about-builder")
-
-
-def _training_about_pool_v2(game, output, size):
-    _training_about_page(game, output, size, 3, "training-about-pool-v2")
-
-
-def _training_about_recommendations(game, output, size):
-    _training_about_page(game, output, size, 4, "training-about-recommendations")
-
-
 def _sample_gameplay_state():
     # Deterministic review state using actual repository card art and live-stat examples.
     examples = (
@@ -1268,11 +1236,6 @@ RENDERERS = (
     _training_help_counter,
     _training_counter_bottom,
     _training_quit_warning,
-    _training_about_player,
-    _training_about_matchup,
-    _training_about_builder,
-    _training_about_pool_v2,
-    _training_about_recommendations,
     _gameplay,
     _hotseat_handoff,
     _gameplay_tooltip,
